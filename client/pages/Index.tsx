@@ -42,6 +42,13 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { PreferenceRankingComponent, type PreferenceRanking } from "@/components/PreferenceRanking";
+import {
+  loadRankingFromStorage,
+  saveRankingToStorage,
+  scoreAndRankCars,
+  type ScoredCar,
+} from "@/lib/ranking-utils";
 
 type SortOption = "price" | "year" | "km" | "none";
 type SortDirection = "asc" | "desc";
