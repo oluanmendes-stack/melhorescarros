@@ -237,6 +237,31 @@ export default function Index() {
     persistSettings();
   }, [forbiddenWords, userTags, ignoreForbidden, selectedSites]);
 
+  // Handle preference ranking changes
+  const handlePreferenceRankingChange = (ranking: PreferenceRanking) => {
+    setPreferenceRanking(ranking);
+    saveRankingToStorage(ranking);
+    // Recalculate best car if we have results
+    if (carListings.length > 0) {
+      const scored = scoreAndRankCars(carListings, ranking);
+      setScoredCars(scored);
+      if (scored.length > 0) {
+        setBestCarId(scored[0].id);
+      }
+    }
+  };
+
+  // Calculate scores whenever car listings change
+  React.useEffect(() => {
+    if (carListings.length > 0) {
+      const scored = scoreAndRankCars(carListings, preferenceRanking);
+      setScoredCars(scored);
+      if (scored.length > 0) {
+        setBestCarId(scored[0].id);
+      }
+    }
+  }, [carListings, preferenceRanking]);
+
   const applyMetaToCar = (car: CarData): CarData => {
     const meta = metaRef.current[car.id];
     return {
