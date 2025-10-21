@@ -1,7 +1,10 @@
-import React from 'react';
-import { Button } from './ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/card';
-import { GripVertical, Trash2 } from 'lucide-react';
+import * as React from "react";
+import { Button } from "@/components/ui/button";
+import { Slider } from "@/components/ui/slider";
+import { Label } from "@/components/ui/label";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { AlertCircle } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 
 export interface PreferenceRanking {
   quilometragem: number;
@@ -13,133 +16,161 @@ export interface PreferenceRanking {
 interface PreferenceRankingProps {
   ranking: PreferenceRanking;
   onRankingChange: (ranking: PreferenceRanking) => void;
-  isOpen: boolean;
-  onOpenChange: (open: boolean) => void;
 }
 
-export const PreferenceRankingComponent: React.FC<PreferenceRankingProps> = ({
+const CRITERIA = [
+  {
+    key: "quilometragem" as const,
+    label: "Quilometragem",
+    description: "Quanto menor, melhor",
+    icon: "🛣️",
+  },
+  {
+    key: "motor" as const,
+    label: "Motor",
+    description: "Quanto maior, melhor",
+    icon: "⚙️",
+  },
+  {
+    key: "portas" as const,
+    label: "Portas",
+    description: "Quantidade de portas",
+    icon: "🚪",
+  },
+  {
+    key: "ano" as const,
+    label: "Ano",
+    description: "Quanto mais recente, melhor",
+    icon: "📅",
+  },
+];
+
+export function PreferenceRankingComponent({
   ranking,
   onRankingChange,
-  isOpen,
-  onOpenChange,
-}) => {
-  const [items, setItems] = React.useState<Array<{ id: keyof PreferenceRanking; label: string; priority: number }>>([
-    { id: 'quilometragem', label: 'Quilometragem', priority: ranking.quilometragem },
-    { id: 'motor', label: 'Motor', priority: ranking.motor },
-    { id: 'portas', label: 'Portas', priority: ranking.portas },
-    { id: 'ano', label: 'Ano', priority: ranking.ano },
-  ]);
+}: PreferenceRankingProps) {
+  const totalWeight = Object.values(ranking).reduce((a, b) => a + b, 0);
 
-  const [draggedItem, setDraggedItem] = React.useState<number | null>(null);
-
-  const handleDragStart = (index: number) => {
-    setDraggedItem(index);
-  };
-
-  const handleDragOver = (e: React.DragEvent, index: number) => {
-    e.preventDefault();
-    if (draggedItem === null || draggedItem === index) return;
-
-    const newItems = [...items];
-    const draggedItemContent = newItems[draggedItem];
-    newItems.splice(draggedItem, 1);
-    newItems.splice(index, 0, draggedItemContent);
-
-    setDraggedItem(index);
-    setItems(newItems);
-  };
-
-  const handleDragEnd = () => {
-    setDraggedItem(null);
-    // Update ranking based on new order
-    const newRanking: PreferenceRanking = {
-      quilometragem: 0,
-      motor: 0,
-      portas: 0,
-      ano: 0,
-    };
-    items.forEach((item, index) => {
-      newRanking[item.id] = items.length - index; // Higher priority for items at top
-    });
+  const handleWeightChange = (key: keyof PreferenceRanking, value: number) => {
+    const newRanking = { ...ranking, [key]: value };
     onRankingChange(newRanking);
   };
 
-  const resetRanking = () => {
-    const defaultRanking: PreferenceRanking = {
+  const resetToDefault = () => {
+    onRankingChange({
       quilometragem: 4,
       motor: 3,
       portas: 2,
       ano: 1,
-    };
-    const newItems = items.map((item) => ({
-      ...item,
-      priority: defaultRanking[item.id],
-    }));
-    setItems(newItems);
-    onRankingChange(defaultRanking);
+    });
   };
 
-  if (!isOpen) {
-    return null;
-  }
-
   return (
-    <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-      <Card className="w-full max-w-md">
-        <CardHeader>
-          <CardTitle>Preferências de Ranking</CardTitle>
-          <CardDescription>
-            Reordene para definir importância (topo = mais importante)
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="space-y-2">
-            {items.map((item, index) => (
+    <Card className="w-full">
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          🎯 Suas Preferências de Busca
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-6">
+        <Alert>
+          <AlertCircle className="h-4 w-4" />
+          <AlertDescription>
+            Arraste os controles abaixo para definir a importância de cada
+            critério. Quanto maior o valor, mais importante é o critério para
+            encontrar o seu carro ideal.
+          </AlertDescription>
+        </Alert>
+
+        <div className="space-y-6">
+          {CRITERIA.map(({ key, label, description, icon }) => {
+            const currentValue = ranking[key];
+            const percentage =
+              totalWeight > 0
+                ? ((currentValue / totalWeight) * 100).toFixed(1)
+                : "0";
+
+            return (
               <div
-                key={item.id}
-                draggable
-                onDragStart={() => handleDragStart(index)}
-                onDragOver={(e) => handleDragOver(e, index)}
-                onDragEnd={handleDragEnd}
-                className={`flex items-center gap-3 p-3 rounded-lg border-2 cursor-move transition-all ${
-                  draggedItem === index
-                    ? 'bg-blue-50 border-blue-300 opacity-50'
-                    : 'bg-gray-50 border-gray-200 hover:border-blue-300'
-                }`}
+                key={key}
+                className="space-y-3 p-4 rounded-lg border border-gray-200 bg-gray-50"
               >
-                <GripVertical className="h-5 w-5 text-gray-400" />
-                <span className="flex-1 font-medium">
-                  {index + 1}. {item.label}
-                </span>
-                <span className="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded">
-                  Peso: {items.length - index}
-                </span>
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <span className="text-2xl">{icon}</span>
+                    <div>
+                      <Label className="text-base font-semibold">{label}</Label>
+                      <p className="text-sm text-gray-600">{description}</p>
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <div className="text-2xl font-bold text-blue-600">
+                      {currentValue}
+                    </div>
+                    <div className="text-xs text-gray-500">{percentage}%</div>
+                  </div>
+                </div>
+
+                <Slider
+                  min={0}
+                  max={5}
+                  step={1}
+                  value={[currentValue]}
+                  onValueChange={(value) =>
+                    handleWeightChange(key, value[0])
+                  }
+                  className="w-full"
+                />
+
+                <div className="flex gap-1">
+                  {Array.from({ length: 6 }).map((_, i) => (
+                    <button
+                      key={i}
+                      onClick={() => handleWeightChange(key, i)}
+                      className={`flex-1 py-1 px-2 text-xs font-medium rounded transition-colors ${
+                        currentValue === i
+                          ? "bg-blue-600 text-white"
+                          : "bg-gray-200 text-gray-700 hover:bg-gray-300"
+                      }`}
+                    >
+                      {i}
+                    </button>
+                  ))}
+                </div>
               </div>
-            ))}
-          </div>
+            );
+          })}
+        </div>
 
-          <div className="pt-4 flex gap-2">
-            <Button
-              variant="outline"
-              onClick={resetRanking}
-              className="flex-1"
-            >
-              <Trash2 className="h-4 w-4 mr-2" />
-              Resetar
-            </Button>
-            <Button
-              onClick={() => onOpenChange(false)}
-              className="flex-1"
-            >
-              Fechar
-            </Button>
+        <div className="pt-4 border-t space-y-3">
+          <div className="text-sm text-gray-600">
+            <strong>Resumo do peso:</strong>
           </div>
+          <div className="grid grid-cols-2 gap-3">
+            {CRITERIA.map(({ key, label }) => {
+              const percentage =
+                totalWeight > 0
+                  ? ((ranking[key] / totalWeight) * 100).toFixed(0)
+                  : "0";
+              return (
+                <div
+                  key={key}
+                  className="flex justify-between text-sm p-2 bg-gray-100 rounded"
+                >
+                  <span>{label}</span>
+                  <span className="font-semibold">{percentage}%</span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
 
-          <p className="text-xs text-gray-500">
-            💡 Arraste os itens para reordenar a importância. O item no topo tem o maior peso.
-          </p>
-        </CardContent>
-      </Card>
-    </div>
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={resetToDefault} className="flex-1">
+            Restaurar Padrão
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
   );
-};
+}
