@@ -1785,6 +1785,29 @@ export default function Index() {
                     </div>
                   </div>
 
+                  <div className="border-t pt-4">
+                    <Label className="text-base font-semibold mb-3 block">🎯 Suas Preferências</Label>
+                    <div className="space-y-3">
+                      {[
+                        { key: 'quilometragem' as const, label: 'Quilometragem', icon: '🛣️' },
+                        { key: 'motor' as const, label: 'Motor', icon: '⚙️' },
+                        { key: 'portas' as const, label: 'Portas', icon: '🚪' },
+                        { key: 'ano' as const, label: 'Ano', icon: '📅' },
+                      ].map(({ key, label, icon }) => (
+                        <div key={key} className="space-y-1">
+                          <div className="flex justify-between items-center text-sm">
+                            <label className="font-medium">{icon} {label}</label>
+                            <span className="bg-blue-100 text-blue-700 px-2 py-1 rounded text-xs font-bold">{preferenceRanking[key]}</span>
+                          </div>
+                          <div className="flex gap-1">
+                            {Array.from({ length: 6 }).map((_, i) => (
+                              <button key={i} onClick={() => handlePreferenceRankingChange({ ...preferenceRanking, [key]: i })} className={`flex-1 py-1 text-xs font-medium rounded transition-colors ${preferenceRanking[key] === i ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-700 hover:bg-gray-300'}`}>{i}</button>
+                            ))}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
 
                   <div className="flex flex-col sm:flex-row sm:items-center sm:space-x-3">
                     <Button onClick={handleSearch} className="w-full" disabled={isLoading}>
