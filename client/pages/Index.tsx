@@ -134,6 +134,11 @@ export default function Index() {
   const [modelSuggestions, setModelSuggestions] = React.useState<string[]>([]);
   const [showModelSuggestions, setShowModelSuggestions] = React.useState(false);
 
+  // Preference ranking state
+  const [preferenceRanking, setPreferenceRanking] = React.useState<PreferenceRanking>(() => loadRankingFromStorage());
+  const [bestCarId, setBestCarId] = React.useState<string | null>(null);
+  const [scoredCars, setScoredCars] = React.useState<ScoredCar[]>([]);
+
   // API base (set at build time via VITE_API_BASE_URL). If empty, uses relative path.
   const API_BASE = ((import.meta.env as any).VITE_API_BASE_URL || "").trim();
   const getApiUrl = (path: string) => {
