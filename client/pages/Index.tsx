@@ -302,7 +302,12 @@ export default function Index() {
   const [activeTab, setActiveTab] = React.useState<'all'|'liked'|'disliked'>('all');
 
   const displayedListings = React.useMemo(() => {
-    if (activeTab === 'all') return carListings;
+    if (activeTab === 'all') {
+      if (scoredCars.length > 0) {
+        return scoredCars;
+      }
+      return carListings;
+    }
     const archived = Object.values(archivedRef.current || {});
     if (activeTab === 'liked') {
       return archived
@@ -312,7 +317,7 @@ export default function Index() {
     return archived
       .filter((c) => (metaRef.current[c.id]?.dislikes || 0) > 0)
       .sort((a, b) => (metaRef.current[b.id]?.dislikes || 0) - (metaRef.current[a.id]?.dislikes || 0));
-  }, [carListings, activeTab, archiveVersion]);
+  }, [carListings, scoredCars, activeTab, archiveVersion]);
 
   const persistArchived = () => {
     try {
@@ -1902,6 +1907,11 @@ export default function Index() {
                         {car.motor && (
                           <div className="flex items-center text-sm text-gray-700 bg-blue-50 px-2 py-1 rounded">
                             <span className="font-semibold">⚙️ Motor {car.motor}</span>
+                          </div>
+                        )}
+                        {car.portas && (
+                          <div className="flex items-center text-sm text-gray-700 bg-purple-50 px-2 py-1 rounded">
+                            <span className="font-semibold">🚪 Portas {car.portas}</span>
                           </div>
                         )}
                       </div>
