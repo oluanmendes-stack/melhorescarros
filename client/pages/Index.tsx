@@ -1063,14 +1063,14 @@ export default function Index() {
         <div className="flex flex-col lg:flex-row gap-4 lg:gap-8">
           {/* Filters Sidebar */}
           <div className="hidden lg:block w-80 flex-shrink-0">
-            <Card className="sticky top-4">
+            <Card className="sticky top-4 max-h-[calc(100vh-120px)] overflow-y-auto">
               <CardHeader className="pb-4">
                 <CardTitle className="flex items-center space-x-2 text-lg">
                   <Filter className="h-5 w-5" />
                   <span>Filtros de Busca</span>
                 </CardTitle>
               </CardHeader>
-              <CardContent className="space-y-6">
+              <CardContent className="space-y-6 pb-8">
                 <div className="space-y-3">
                   <Label>Localização</Label>
                   <Input
@@ -1646,7 +1646,7 @@ export default function Index() {
                       <option>Hatch</option>
                       <option>Perua</option>
                       <option>Pick-up</option>
-                      <option>Sedã</option>
+                      <option>Sed��</option>
                       <option>SUV</option>
                       <option>Van/Utilitário</option>
                     </select>
