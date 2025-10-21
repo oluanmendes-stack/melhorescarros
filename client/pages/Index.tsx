@@ -42,7 +42,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { PreferenceRankingComponent, type PreferenceRanking } from "@/components/PreferenceRanking";
+import { type PreferenceRanking } from "@/components/PreferenceRanking";
 import {
   loadRankingFromStorage,
   saveRankingToStorage,
@@ -1535,16 +1535,48 @@ export default function Index() {
                     </Button>
                   )}
                 </div>
+
+                <Separator className="my-6" />
+
+                {/* Preference Ranking - Inside scrollable card */}
+                <div className="space-y-4">
+                  <h3 className="font-semibold text-lg flex items-center gap-2">🎯 Suas Preferências</h3>
+                  <div className="space-y-3">
+                    {[
+                      { key: 'quilometragem' as const, label: 'Quilometragem', icon: '🛣️', description: 'Quanto menor, melhor' },
+                      { key: 'motor' as const, label: 'Motor', icon: '⚙️', description: 'Quanto maior, melhor' },
+                      { key: 'portas' as const, label: 'Portas', icon: '🚪', description: 'Quantidade de portas' },
+                      { key: 'ano' as const, label: 'Ano', icon: '📅', description: 'Quanto mais recente, melhor' },
+                    ].map(({ key, label, icon, description }) => (
+                      <div key={key} className="p-3 rounded-lg border border-gray-200 bg-gray-50">
+                        <div className="flex items-center justify-between mb-2">
+                          <label className="font-medium text-sm">
+                            <span className="text-lg mr-2">{icon}</span>{label}
+                          </label>
+                          <span className="bg-blue-100 text-blue-700 px-2 py-1 rounded text-xs font-bold">{preferenceRanking[key]}</span>
+                        </div>
+                        <p className="text-xs text-gray-600 mb-2">{description}</p>
+                        <div className="flex gap-1">
+                          {Array.from({ length: 6 }).map((_, i) => (
+                            <button
+                              key={i}
+                              onClick={() => handlePreferenceRankingChange({ ...preferenceRanking, [key]: i })}
+                              className={`flex-1 py-1 text-xs font-medium rounded transition-colors ${
+                                preferenceRanking[key] === i
+                                  ? 'bg-blue-600 text-white'
+                                  : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+                              }`}
+                            >
+                              {i}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
               </CardContent>
             </Card>
-
-            {/* Preference Ranking Component */}
-            <div className="hidden lg:block mt-6">
-              <PreferenceRankingComponent
-                ranking={preferenceRanking}
-                onRankingChange={handlePreferenceRankingChange}
-              />
-            </div>
           </div>
 
           {/* Mobile Filter Sheet */}
