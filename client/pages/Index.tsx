@@ -1805,17 +1805,25 @@ export default function Index() {
                   </div>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {displayedListings.map((car) => (
-                <Card key={car.id} className="overflow-hidden hover:shadow-lg transition-shadow cursor-pointer" onClick={() => window.open(car.link || '#', '_blank')}>
+              {displayedListings.map((car) => {
+                const isBestCar = bestCarId === car.id;
+                const carScore = scoredCars.find(sc => sc.id === car.id);
+                return (
+                <Card key={car.id} className={`overflow-hidden hover:shadow-lg transition-shadow cursor-pointer ${isBestCar ? 'border-2 border-green-500 shadow-lg' : ''}`} onClick={() => window.open(car.link || '#', '_blank')}>
                   <div className="relative">
                     <img src={car.imagem} alt={car.nome} className="w-full h-40 sm:h-48 object-cover" />
                     <Badge className={`absolute top-2 sm:top-3 right-2 sm:right-3 text-xs sm:text-sm ${getPortalColor(car.portal)}`}>{car.portal}</Badge>
+                    {isBestCar && (
+                      <div className="absolute top-2 left-2 sm:top-3 sm:left-3 bg-green-500 text-white px-2 py-1 rounded text-xs sm:text-sm font-semibold">
+                        🏆 Melhor Match
+                      </div>
+                    )}
                   </div>
                   <CardContent className="p-3 sm:p-4">
                     <h3 className="font-semibold text-base sm:text-lg mb-2 text-gray-900 line-clamp-2">{car.nome}</h3>
 
                     <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                      <div className="flex items-center space-x-3">
+                      <div className="flex items-center space-x-3 flex-wrap">
                         <div className="flex items-center text-sm text-gray-700">
                           <DollarSign className="h-4 w-4 sm:h-5 sm:w-5 mr-1" />
                           <span className="truncate">{car.valor}</span>
@@ -1828,12 +1836,29 @@ export default function Index() {
                           <MapPin className="h-3 w-3 sm:h-4 sm:w-4 mr-2" />
                           <span className="whitespace-normal break-words">{car.localizacao}</span>
                         </div>
+                        {car.motor && (
+                          <div className="flex items-center text-sm text-gray-700 bg-blue-50 px-2 py-1 rounded">
+                            <span className="font-semibold">⚙️ Motor {car.motor}</span>
+                          </div>
+                        )}
                       </div>
                       <div className="flex items-center space-x-2">
                         <button className="px-2 py-1 rounded bg-green-50 text-green-700 text-sm" onClick={(e) => { e.stopPropagation(); toggleLike(car.id); }}>👍 {car.likes || 0}</button>
                         <button className="px-2 py-1 rounded bg-red-50 text-red-700 text-sm" onClick={(e) => { e.stopPropagation(); toggleDislike(car.id); }}>👎 {car.dislikes || 0}</button>
                       </div>
                     </div>
+
+                    {isBestCar && carScore && (
+                      <div className="mb-3 p-2 bg-green-50 rounded text-sm">
+                        <div className="font-semibold text-green-800 mb-1">Pontuação: {carScore.score}/100</div>
+                        <div className="grid grid-cols-2 gap-1 text-xs text-green-700">
+                          <div>🛣️ KM: {carScore.scoreBreakdown.kmScore}</div>
+                          <div>⚙️ Motor: {carScore.scoreBreakdown.motorScore}</div>
+                          <div>🚪 Portas: {carScore.scoreBreakdown.portasScore}</div>
+                          <div>📅 Ano: {carScore.scoreBreakdown.anoScore}</div>
+                        </div>
+                      </div>
+                    )}
 
                     <div className="flex items-center justify-between">
                       <div className="flex items-center space-x-2 flex-wrap">
@@ -1856,7 +1881,8 @@ export default function Index() {
                     </div>
                   </CardContent>
                 </Card>
-              ))}
+                );
+              })}
             </div>
 
             {/* Compare button and sheet (controlled) */}
