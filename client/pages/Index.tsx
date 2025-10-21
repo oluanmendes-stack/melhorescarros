@@ -1537,6 +1537,14 @@ export default function Index() {
                 </div>
               </CardContent>
             </Card>
+
+            {/* Preference Ranking Component */}
+            <div className="hidden lg:block mt-6">
+              <PreferenceRankingComponent
+                ranking={preferenceRanking}
+                onRankingChange={handlePreferenceRankingChange}
+              />
+            </div>
           </div>
 
           {/* Mobile Filter Sheet */}
