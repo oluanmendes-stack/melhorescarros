@@ -1474,6 +1474,16 @@ export default function Index() {
                   <Label htmlFor="blindado">Blindado</Label>
                 </div>
 
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    id="captureFullDetails"
+                    checked={filters.captureFullDetails}
+                    onCheckedChange={(c) => setFilters((prev) => ({ ...prev, captureFullDetails: Boolean(c) }))}
+                  />
+                  <Label htmlFor="captureFullDetails" className="font-semibold">Capturar Detalhes Completo</Label>
+                </div>
+                <p className="text-xs text-gray-500 pl-6">Captura: Combustível, Potência do Motor, Câmbio, Sistema Elétrico</p>
+
                 <div className="space-y-3">
                   <Label>Sites de captura</Label>
                   <div className="grid grid-cols-2 gap-2">
@@ -1796,6 +1806,16 @@ export default function Index() {
                     <Checkbox id="blindado_mobile" checked={filters.blindado} onCheckedChange={(c) => setFilters((p) => ({ ...p, blindado: Boolean(c) }))} />
                     <Label htmlFor="blindado_mobile">Blindado</Label>
                   </div>
+
+                  <div className="flex items-center space-x-2">
+                    <Checkbox
+                      id="captureFullDetails_mobile"
+                      checked={filters.captureFullDetails}
+                      onCheckedChange={(c) => setFilters((prev) => ({ ...prev, captureFullDetails: Boolean(c) }))}
+                    />
+                    <Label htmlFor="captureFullDetails_mobile" className="font-semibold">Capturar Detalhes Completo</Label>
+                  </div>
+                  <p className="text-xs text-gray-500 pl-6">Captura: Combustível, Potência do Motor, Câmbio, Sistema Elétrico</p>
 
                   <div className="space-y-3">
                     <Label>Sites de captura</Label>
