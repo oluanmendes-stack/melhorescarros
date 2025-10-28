@@ -1936,6 +1936,30 @@ export default function Index() {
                             <span className="font-semibold">🚪 Portas {car.portas}</span>
                           </div>
                         )}
+                        {filters.captureFullDetails && (
+                          <>
+                            {car.combustivel && (
+                              <div className="flex items-center text-sm text-gray-700 bg-yellow-50 px-2 py-1 rounded">
+                                <span className="font-semibold">⛽ {car.combustivel}</span>
+                              </div>
+                            )}
+                            {car.potenciaMotor && (
+                              <div className="flex items-center text-sm text-gray-700 bg-orange-50 px-2 py-1 rounded">
+                                <span className="font-semibold">💪 {car.potenciaMotor}</span>
+                              </div>
+                            )}
+                            {car.transmissao && (
+                              <div className="flex items-center text-sm text-gray-700 bg-red-50 px-2 py-1 rounded">
+                                <span className="font-semibold">⚡ {car.transmissao}</span>
+                              </div>
+                            )}
+                            {car.sistemaEletrico && (
+                              <div className="flex items-center text-sm text-gray-700 bg-indigo-50 px-2 py-1 rounded">
+                                <span className="font-semibold">🔌 {car.sistemaEletrico}</span>
+                              </div>
+                            )}
+                          </>
+                        )}
                       </div>
                       <div className="flex items-center space-x-2">
                         <button className="px-2 py-1 rounded bg-green-50 text-green-700 text-sm" onClick={(e) => { e.stopPropagation(); toggleLike(car.id); }}>👍 {car.likes || 0}</button>
