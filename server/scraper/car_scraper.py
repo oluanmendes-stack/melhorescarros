@@ -377,16 +377,18 @@ def scraping_olx(filtros):
                             valor = ''
                     km = ''
                     motor = ''
+                    portas = ''
                     try:
                         detalhes = anuncio.find_elements(By.CSS_SELECTOR, '.olx-adcard__detail')
                         if detalhes:
                             km = detalhes[0].get_attribute('aria-label') or ''
-                            # Try to extract motor from other detail elements
+                            # Try to extract motor and portas from other detail elements
                             for detalhe in detalhes:
                                 aria_label = detalhe.get_attribute('aria-label') or ''
                                 if 'motor' in aria_label.lower():
-                                    motor = aria_label.replace('Motor ', '').strip()
-                                    break
+                                    motor = aria_label.replace('Motor ', '').replace('motor ', '').strip()
+                                elif 'porta' in aria_label.lower() or 'door' in aria_label.lower():
+                                    portas = aria_label.replace('Porta ', '').replace('porta ', '').replace('Portas ', '').replace('portas ', '').strip()
                     except:
                         km = ''
                     local = ''
