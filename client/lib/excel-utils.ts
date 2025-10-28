@@ -26,6 +26,9 @@ export interface CarData {
   vistoriado?: boolean;
   blindado?: boolean;
   aceita_troca?: boolean;
+  // Full details fields
+  potenciaMotor?: string;
+  sistemaEletrico?: string;
   // Metadata fields
   likes?: number;
   dislikes?: number;
@@ -41,6 +44,12 @@ export const exportToCSV = (cars: CarData[]) => {
     "Localização",
     "Portal",
     "Ano",
+    "Motor",
+    "Portas",
+    "Combustível",
+    "Potência do Motor",
+    "Câmbio",
+    "Sistema Elétrico",
     "Link",
     "Imagem",
     "Info",
@@ -59,6 +68,12 @@ export const exportToCSV = (cars: CarData[]) => {
         `"${car.localizacao}"`,
         `"${car.portal}"`,
         `"${car.ano || ""}"`,
+        `"${car.motor || ""}"`,
+        `"${car.portas || ""}"`,
+        `"${car.combustivel || ""}"`,
+        `"${car.potenciaMotor || ""}"`,
+        `"${car.transmissao || ""}"`,
+        `"${car.sistemaEletrico || ""}"`,
         `"${car.link}"`,
         `"${car.imagem}"`,
         `"${car.info || ""}"`,
@@ -70,7 +85,9 @@ export const exportToCSV = (cars: CarData[]) => {
   ].join("\n");
 
   // Create and download CSV file
-  const blob = new Blob(["\uFEFF" + csvContent], { type: "text/csv;charset=utf-8;" });
+  const blob = new Blob(["\uFEFF" + csvContent], {
+    type: "text/csv;charset=utf-8;",
+  });
   const link = document.createElement("a");
   const url = URL.createObjectURL(blob);
   link.setAttribute("href", url);
@@ -96,6 +113,12 @@ export const exportToExcel = (cars: CarData[]) => {
     "Localização",
     "Portal",
     "Ano",
+    "Motor",
+    "Portas",
+    "Combustível",
+    "Potência do Motor",
+    "Câmbio",
+    "Sistema Elétrico",
     "Link",
     "Imagem",
     "Info",
@@ -113,12 +136,18 @@ export const exportToExcel = (cars: CarData[]) => {
       car.localizacao,
       car.portal,
       car.ano || "",
+      car.motor || "",
+      car.portas || "",
+      car.combustivel || "",
+      car.potenciaMotor || "",
+      car.transmissao || "",
+      car.sistemaEletrico || "",
       car.link,
       car.imagem,
       car.info || "",
       car.likes || 0,
       car.dislikes || 0,
-      (car.tags || []).join(';'),
+      (car.tags || []).join(";"),
     ]),
   ];
 
@@ -133,6 +162,12 @@ export const exportToExcel = (cars: CarData[]) => {
     { width: 20 }, // Localização
     { width: 15 }, // Portal
     { width: 10 }, // Ano
+    { width: 12 }, // Motor
+    { width: 10 }, // Portas
+    { width: 15 }, // Combustível
+    { width: 18 }, // Potência do Motor
+    { width: 15 }, // Câmbio
+    { width: 18 }, // Sistema Elétrico
     { width: 40 }, // Link
     { width: 40 }, // Imagem
     { width: 30 }, // Info
@@ -260,6 +295,24 @@ export const parseExcelFile = (file: File): Promise<CarData[]> => {
             ano:
               values[headers.indexOf("ano")] ||
               values[headers.indexOf("year")] ||
+              undefined,
+            motor:
+              values[headers.indexOf("motor")] ||
+              values[headers.indexOf("engine")] ||
+              undefined,
+            portas:
+              values[headers.indexOf("portas")] ||
+              values[headers.indexOf("doors")] ||
+              undefined,
+            potenciaMotor:
+              values[headers.indexOf("potência do motor")] ||
+              values[headers.indexOf("potencia do motor")] ||
+              values[headers.indexOf("engine power")] ||
+              undefined,
+            sistemaEletrico:
+              values[headers.indexOf("sistema elétrico")] ||
+              values[headers.indexOf("sistema eletrico")] ||
+              values[headers.indexOf("electric system")] ||
               undefined,
             info:
               values[headers.indexOf("info")] ||

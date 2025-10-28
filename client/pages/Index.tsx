@@ -42,6 +42,13 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { type PreferenceRanking } from "@/components/PreferenceRanking";
+import {
+  loadRankingFromStorage,
+  saveRankingToStorage,
+  scoreAndRankCars,
+  type ScoredCar,
+} from "@/lib/ranking-utils";
 
 type SortOption = "price" | "year" | "km" | "none";
 type SortDirection = "asc" | "desc";
@@ -60,29 +67,135 @@ const AVAILABLE_PORTALS = [
 // Basic model suggestions per brand (extendable)
 const MODEL_OPTIONS: Record<string, string[]> = {
   volkswagen: [
-    'Amarok','Bora','Brasilia','Buggy','Caravelle','Corrado','Crossfox','Delivery Express','Eos','Eurovan','Fox','Fusca','Gol','Golf','Grand Saveiro','ID.4','Jetta','Karmann-Ghia','Kombi','Logus','Nivus','Parati','Passat','Pointer','Polo','Quantum','Santana','Saveiro','Spacecross','Spacefox','T-Cross','Taos','Tera','Tiguan','Touareg','Up!','Variant','Virtus','Voyage'
+    "Amarok",
+    "Bora",
+    "Brasilia",
+    "Buggy",
+    "Caravelle",
+    "Corrado",
+    "Crossfox",
+    "Delivery Express",
+    "Eos",
+    "Eurovan",
+    "Fox",
+    "Fusca",
+    "Gol",
+    "Golf",
+    "Grand Saveiro",
+    "ID.4",
+    "Jetta",
+    "Karmann-Ghia",
+    "Kombi",
+    "Logus",
+    "Nivus",
+    "Parati",
+    "Passat",
+    "Pointer",
+    "Polo",
+    "Quantum",
+    "Santana",
+    "Saveiro",
+    "Spacecross",
+    "Spacefox",
+    "T-Cross",
+    "Taos",
+    "Tera",
+    "Tiguan",
+    "Touareg",
+    "Up!",
+    "Variant",
+    "Virtus",
+    "Voyage",
   ],
-  honda: ['Civic','Fit','City','HR-V','CR-V','WR-V'],
-  toyota: ['Corolla','Hilux','Yaris','Etios','Rav4'],
-  ford: ['Ka','Fiesta','Focus','EcoSport','Ranger'],
-  chevrolet: ['Onix','Prisma','Celta','Spin','S10'],
+  honda: ["Civic", "Fit", "City", "HR-V", "CR-V", "WR-V"],
+  toyota: ["Corolla", "Hilux", "Yaris", "Etios", "Rav4"],
+  ford: ["Ka", "Fiesta", "Focus", "EcoSport", "Ranger"],
+  chevrolet: ["Onix", "Prisma", "Celta", "Spin", "S10"],
 };
 
-const KM_OPTIONS = ['', '0','5000','10000','20000','30000','40000','60000','80000','100000','120000','140000','160000','180000','200000','250000','300000','400000','500000'];
+const KM_OPTIONS = [
+  "",
+  "0",
+  "5000",
+  "10000",
+  "20000",
+  "30000",
+  "40000",
+  "60000",
+  "80000",
+  "100000",
+  "120000",
+  "140000",
+  "160000",
+  "180000",
+  "200000",
+  "250000",
+  "300000",
+  "400000",
+  "500000",
+];
 
-const COMBUSTIVEL_OPTIONS = ['', 'Gasolina', 'Álcool', 'Diesel', 'Flex', 'Híbrido', 'Elétrico', 'Gasolina + Kit Gás', 'Álcool + Kit Gás'];
-const PORTAS_OPTIONS = ['', '2', '3', '4', '5', '6'];
-const TRANSMISSAO_OPTIONS = ['', 'Manual', 'Automático', 'Semi-Automático', 'Automatizado', 'CVT'];
-const COR_OPTIONS = ['', 'Branco', 'Preto', 'Prata', 'Cinza', 'Vermelho', 'Azul', 'Verde', 'Marrom', 'Dourado', 'Bege'];
-const MOTOR_OPTIONS = ['', '1.0', '1.2', '1.3', '1.4', '1.5', '1.6', '1.7', '1.8', '1.9', '2.0', '2.2', '2.5', '3.0', '3.5', '4.0+'];
-const DIRECAO_OPTIONS = ['', 'Elétrica', 'Hidráulica', 'Mecânica', 'Assistida'];
-const TRACAO_OPTIONS = ['', 'Dianteira', '4x2', '4x4', 'Integral', 'Traseira'];
-const VEICULO_OPTIONS = ['', 'Carro', 'Moto', 'Caminhão'];
-const SITUACAO_OPTIONS = ['', 'Zero km', 'Seminovo', 'Usado'];
+const COMBUSTIVEL_OPTIONS = [
+  "",
+  "Gasolina",
+  "Álcool",
+  "Diesel",
+  "Flex",
+  "Híbrido",
+  "Elétrico",
+  "Gasolina + Kit Gás",
+  "Álcool + Kit Gás",
+];
+const PORTAS_OPTIONS = ["", "2", "3", "4", "5", "6"];
+const TRANSMISSAO_OPTIONS = [
+  "",
+  "Manual",
+  "Automático",
+  "Semi-Automático",
+  "Automatizado",
+  "CVT",
+];
+const COR_OPTIONS = [
+  "",
+  "Branco",
+  "Preto",
+  "Prata",
+  "Cinza",
+  "Vermelho",
+  "Azul",
+  "Verde",
+  "Marrom",
+  "Dourado",
+  "Bege",
+];
+const MOTOR_OPTIONS = [
+  "",
+  "1.0",
+  "1.2",
+  "1.3",
+  "1.4",
+  "1.5",
+  "1.6",
+  "1.7",
+  "1.8",
+  "1.9",
+  "2.0",
+  "2.2",
+  "2.5",
+  "3.0",
+  "3.5",
+  "4.0+",
+];
+const DIRECAO_OPTIONS = ["", "Elétrica", "Hidráulica", "Mecânica", "Assistida"];
+const TRACAO_OPTIONS = ["", "Dianteira", "4x2", "4x4", "Integral", "Traseira"];
+const VEICULO_OPTIONS = ["", "Carro", "Moto", "Caminhão"];
+const SITUACAO_OPTIONS = ["", "Zero km", "Seminovo", "Usado"];
 
 export default function Index() {
   const [carListings, setCarListings] = React.useState<CarData[]>([]);
-  const [originalImportedData, setOriginalImportedData] = React.useState<CarData[]>([]);
+  const [originalImportedData, setOriginalImportedData] = React.useState<
+    CarData[]
+  >([]);
   const [isLoading, setIsLoading] = React.useState(false);
   const wsRef = React.useRef<WebSocket | null>(null);
   const [sessionId, setSessionId] = React.useState<string | null>(null);
@@ -90,7 +203,8 @@ export default function Index() {
   const [wsConnected, setWsConnected] = React.useState(false);
   const [importError, setImportError] = React.useState<string | null>(null);
   const [sortBy, setSortBy] = React.useState<SortOption>("none");
-  const [sortDirection, setSortDirection] = React.useState<SortDirection>("asc");
+  const [sortDirection, setSortDirection] =
+    React.useState<SortDirection>("asc");
   const [filters, setFilters] = React.useState({
     cidade: "belo-horizonte",
     cidadeUf: "mg-belo-horizonte",
@@ -119,6 +233,7 @@ export default function Index() {
     versao: "",
     tipo_veiculo: "",
     situacao: "",
+    captureFullDetails: false,
   });
 
   const [selectedSites, setSelectedSites] = React.useState<string[]>([]);
@@ -126,6 +241,12 @@ export default function Index() {
 
   const [modelSuggestions, setModelSuggestions] = React.useState<string[]>([]);
   const [showModelSuggestions, setShowModelSuggestions] = React.useState(false);
+
+  // Preference ranking state
+  const [preferenceRanking, setPreferenceRanking] =
+    React.useState<PreferenceRanking>(() => loadRankingFromStorage());
+  const [bestCarId, setBestCarId] = React.useState<string | null>(null);
+  const [scoredCars, setScoredCars] = React.useState<ScoredCar[]>([]);
 
   // API base (set at build time via VITE_API_BASE_URL). If empty, uses relative path.
   const API_BASE = ((import.meta.env as any).VITE_API_BASE_URL || "").trim();
@@ -163,28 +284,39 @@ export default function Index() {
       versao: filters.versao,
       tipo_veiculo: filters.tipo_veiculo,
       situacao: filters.situacao,
+      captureFullDetails: filters.captureFullDetails,
       portals: selectedSites,
-      zenrowsApiKey: zenrowsKey && zenrowsKey.trim() ? zenrowsKey.trim() : undefined,
+      zenrowsApiKey:
+        zenrowsKey && zenrowsKey.trim() ? zenrowsKey.trim() : undefined,
     };
 
     // Only include km filters if user provided values
-    if (filters.kmMin && filters.kmMin.toString().trim() !== '') payload.kmMin = filters.kmMin;
-    if (filters.kmMax && filters.kmMax.toString().trim() !== '') payload.kmMax = filters.kmMax;
+    if (filters.kmMin && filters.kmMin.toString().trim() !== "")
+      payload.kmMin = filters.kmMin;
+    if (filters.kmMax && filters.kmMax.toString().trim() !== "")
+      payload.kmMax = filters.kmMax;
 
     return payload;
   };
 
   // user settings and tags
   const [forbiddenWords, setForbiddenWords] = React.useState<string[]>([]);
-  const [forbiddenInput, setForbiddenInput] = React.useState<string>('');
+  const [forbiddenInput, setForbiddenInput] = React.useState<string>("");
   const [ignoreForbidden, setIgnoreForbidden] = React.useState<boolean>(true);
   const [userTags, setUserTags] = React.useState<string[]>([]);
   const [zenrowsKey, setZenrowsKey] = React.useState<string>("");
-  const [compareSet, setCompareSet] = React.useState<Record<string, boolean>>({});
+  const [compareSet, setCompareSet] = React.useState<Record<string, boolean>>(
+    {},
+  );
   const [showCompareSheet, setShowCompareSheet] = React.useState(false);
 
   // metadata store: { [carId]: { likes, dislikes, tags } }
-  const metaRef = React.useRef<Record<string, { likes: number; dislikes: number; tags: string[]; _last?: string }>>({});
+  const metaRef = React.useRef<
+    Record<
+      string,
+      { likes: number; dislikes: number; tags: string[]; _last?: string }
+    >
+  >({});
 
   React.useEffect(() => {
     try {
@@ -195,19 +327,35 @@ export default function Index() {
       const s2 = localStorage.getItem(STORAGE_SETTINGS_KEY);
       if (s2) {
         const parsed = JSON.parse(s2);
-        if (Array.isArray(parsed.forbiddenWords)) setForbiddenWords(parsed.forbiddenWords);
+        if (Array.isArray(parsed.forbiddenWords))
+          setForbiddenWords(parsed.forbiddenWords);
         if (Array.isArray(parsed.userTags)) setUserTags(parsed.userTags);
-        if (typeof parsed.ignoreForbidden === 'boolean') setIgnoreForbidden(parsed.ignoreForbidden);
-        if (Array.isArray(parsed.selectedSites)) setSelectedSites(parsed.selectedSites);
-        if (typeof parsed.zenrowsKey === 'string') setZenrowsKey(parsed.zenrowsKey);
+        if (typeof parsed.ignoreForbidden === "boolean")
+          setIgnoreForbidden(parsed.ignoreForbidden);
+        if (Array.isArray(parsed.selectedSites))
+          setSelectedSites(parsed.selectedSites);
+        if (typeof parsed.zenrowsKey === "string")
+          setZenrowsKey(parsed.zenrowsKey);
       }
     } catch (e) {}
 
     // initialize forbiddenInput from loaded forbiddenWords
-    setForbiddenInput((prev) => prev || (localStorage.getItem(STORAGE_SETTINGS_KEY) ? (() => {
-      try { const parsed = JSON.parse(localStorage.getItem(STORAGE_SETTINGS_KEY) || '{}'); if (Array.isArray(parsed.forbiddenWords)) return parsed.forbiddenWords.join(', '); } catch (e) {}
-      return '';
-    })() : ''));
+    setForbiddenInput(
+      (prev) =>
+        prev ||
+        (localStorage.getItem(STORAGE_SETTINGS_KEY)
+          ? (() => {
+              try {
+                const parsed = JSON.parse(
+                  localStorage.getItem(STORAGE_SETTINGS_KEY) || "{}",
+                );
+                if (Array.isArray(parsed.forbiddenWords))
+                  return parsed.forbiddenWords.join(", ");
+              } catch (e) {}
+              return "";
+            })()
+          : ""),
+    );
   }, []);
 
   const persistMeta = () => {
@@ -217,13 +365,47 @@ export default function Index() {
   };
   const persistSettings = () => {
     try {
-      localStorage.setItem(STORAGE_SETTINGS_KEY, JSON.stringify({ forbiddenWords, userTags, ignoreForbidden, selectedSites, zenrowsKey }));
+      localStorage.setItem(
+        STORAGE_SETTINGS_KEY,
+        JSON.stringify({
+          forbiddenWords,
+          userTags,
+          ignoreForbidden,
+          selectedSites,
+          zenrowsKey,
+        }),
+      );
     } catch (e) {}
   };
 
   React.useEffect(() => {
     persistSettings();
   }, [forbiddenWords, userTags, ignoreForbidden, selectedSites]);
+
+  // Handle preference ranking changes
+  const handlePreferenceRankingChange = (ranking: PreferenceRanking) => {
+    setPreferenceRanking(ranking);
+    saveRankingToStorage(ranking);
+    // Recalculate best car if we have results
+    if (carListings.length > 0) {
+      const scored = scoreAndRankCars(carListings, ranking);
+      setScoredCars(scored);
+      if (scored.length > 0) {
+        setBestCarId(scored[0].id);
+      }
+    }
+  };
+
+  // Calculate scores whenever car listings change
+  React.useEffect(() => {
+    if (carListings.length > 0) {
+      const scored = scoreAndRankCars(carListings, preferenceRanking);
+      setScoredCars(scored);
+      if (scored.length > 0) {
+        setBestCarId(scored[0].id);
+      }
+    }
+  }, [carListings, preferenceRanking]);
 
   const applyMetaToCar = (car: CarData): CarData => {
     const meta = metaRef.current[car.id];
@@ -238,7 +420,7 @@ export default function Index() {
   // helper to deduplicate cars by ID (safety measure)
   const deduplicateCars = (cars: CarData[]): CarData[] => {
     const seen = new Set<string>();
-    return cars.filter(car => {
+    return cars.filter((car) => {
       if (seen.has(car.id)) return false;
       seen.add(car.id);
       return true;
@@ -246,7 +428,9 @@ export default function Index() {
   };
 
   // helper to always set listings with metadata applied
-  const setListingsWithMeta = (next: CarData[] | ((prev: CarData[]) => CarData[])) => {
+  const setListingsWithMeta = (
+    next: CarData[] | ((prev: CarData[]) => CarData[]),
+  ) => {
     if (typeof next === "function") {
       setCarListings((prev) => {
         const computed = (next as any)(prev) as CarData[];
@@ -262,24 +446,42 @@ export default function Index() {
   const STORAGE_ARCHIVE_KEY = "mc:car-archive:v1";
   const archivedRef = React.useRef<Record<string, CarData>>({});
   const [archiveVersion, setArchiveVersion] = React.useState(0);
-  const [activeTab, setActiveTab] = React.useState<'all'|'liked'|'disliked'>('all');
+  const [activeTab, setActiveTab] = React.useState<
+    "all" | "liked" | "disliked"
+  >("all");
 
   const displayedListings = React.useMemo(() => {
-    if (activeTab === 'all') return carListings;
+    if (activeTab === "all") {
+      if (scoredCars.length > 0) {
+        return scoredCars;
+      }
+      return carListings;
+    }
     const archived = Object.values(archivedRef.current || {});
-    if (activeTab === 'liked') {
+    if (activeTab === "liked") {
       return archived
         .filter((c) => (metaRef.current[c.id]?.likes || 0) > 0)
-        .sort((a, b) => (metaRef.current[b.id]?.likes || 0) - (metaRef.current[a.id]?.likes || 0));
+        .sort(
+          (a, b) =>
+            (metaRef.current[b.id]?.likes || 0) -
+            (metaRef.current[a.id]?.likes || 0),
+        );
     }
     return archived
       .filter((c) => (metaRef.current[c.id]?.dislikes || 0) > 0)
-      .sort((a, b) => (metaRef.current[b.id]?.dislikes || 0) - (metaRef.current[a.id]?.dislikes || 0));
-  }, [carListings, activeTab, archiveVersion]);
+      .sort(
+        (a, b) =>
+          (metaRef.current[b.id]?.dislikes || 0) -
+          (metaRef.current[a.id]?.dislikes || 0),
+      );
+  }, [carListings, scoredCars, activeTab, archiveVersion]);
 
   const persistArchived = () => {
     try {
-      localStorage.setItem(STORAGE_ARCHIVE_KEY, JSON.stringify(archivedRef.current));
+      localStorage.setItem(
+        STORAGE_ARCHIVE_KEY,
+        JSON.stringify(archivedRef.current),
+      );
     } catch (e) {}
   };
   const loadArchived = () => {
@@ -293,7 +495,10 @@ export default function Index() {
   }, []);
 
   const getCarById = (id: string): CarData | null => {
-    const found = carListings.find((c) => c.id === id) || originalImportedData.find((c) => c.id === id) || archivedRef.current[id];
+    const found =
+      carListings.find((c) => c.id === id) ||
+      originalImportedData.find((c) => c.id === id) ||
+      archivedRef.current[id];
     return found || null;
   };
 
@@ -306,23 +511,33 @@ export default function Index() {
     setListingsWithMeta((prev) => prev.filter((c) => c.id !== car.id));
   };
 
-  const updateCarMeta = (id: string, updater: (m: { likes: number; dislikes: number; tags: string[]; _last?: string }) => void) => {
+  const updateCarMeta = (
+    id: string,
+    updater: (m: {
+      likes: number;
+      dislikes: number;
+      tags: string[];
+      _last?: string;
+    }) => void,
+  ) => {
     const cur = metaRef.current[id] || { likes: 0, dislikes: 0, tags: [] };
     updater(cur);
     metaRef.current[id] = cur;
     persistMeta();
-    setListingsWithMeta((prev) => prev.map((c) => (c.id === id ? applyMetaToCar({ ...c }) : c)));
+    setListingsWithMeta((prev) =>
+      prev.map((c) => (c.id === id ? applyMetaToCar({ ...c }) : c)),
+    );
   };
 
   const toggleLike = (id: string) => {
     updateCarMeta(id, (m) => {
-      if (m._last === 'like') {
+      if (m._last === "like") {
         m.likes = Math.max(0, m.likes - 1);
         m._last = undefined;
       } else {
         m.likes = (m.likes || 0) + 1;
-        if (m._last === 'dislike') m.dislikes = Math.max(0, m.dislikes - 1);
-        m._last = 'like';
+        if (m._last === "dislike") m.dislikes = Math.max(0, m.dislikes - 1);
+        m._last = "like";
       }
     });
     // move to archived and remove from active list
@@ -331,13 +546,13 @@ export default function Index() {
   };
   const toggleDislike = (id: string) => {
     updateCarMeta(id, (m) => {
-      if (m._last === 'dislike') {
+      if (m._last === "dislike") {
         m.dislikes = Math.max(0, m.dislikes - 1);
         m._last = undefined;
       } else {
         m.dislikes = (m.dislikes || 0) + 1;
-        if (m._last === 'like') m.likes = Math.max(0, m.likes - 1);
-        m._last = 'dislike';
+        if (m._last === "like") m.likes = Math.max(0, m.likes - 1);
+        m._last = "dislike";
       }
     });
     const car = getCarById(id);
@@ -373,13 +588,13 @@ export default function Index() {
   // Keep the raw input (with commas) in sync with the parsed array only when input is empty
   React.useEffect(() => {
     if (!forbiddenInput || forbiddenInput.trim() === "") {
-      setForbiddenInput(forbiddenWords.join(', '));
+      setForbiddenInput(forbiddenWords.join(", "));
     }
   }, [forbiddenWords, forbiddenInput]);
 
   // Model suggestions: update suggestions when brand changes
   React.useEffect(() => {
-    const brandKey = (filters.marca || '').trim().toLowerCase();
+    const brandKey = (filters.marca || "").trim().toLowerCase();
     if (!brandKey) {
       setModelSuggestions([]);
       setShowModelSuggestions(false);
@@ -393,7 +608,7 @@ export default function Index() {
     setFilters((p) => ({ ...p, modelo: value }));
     // filter suggestions
     const q = value.trim().toLowerCase();
-    const brandKey = (filters.marca || '').trim().toLowerCase();
+    const brandKey = (filters.marca || "").trim().toLowerCase();
     const opts = MODEL_OPTIONS[brandKey] || [];
     const filtered = q ? opts.filter((m) => m.toLowerCase().includes(q)) : opts;
     setModelSuggestions(filtered.slice(0, 50));
@@ -411,12 +626,15 @@ export default function Index() {
     if (!ignoreForbidden) return false;
 
     const parseRaw = (s: string) =>
-      (s || '')
+      (s || "")
         .split(/[\n,;]+/)
         .map((p) => p.trim())
         .filter((p) => p.length > 0);
 
-    const effective = (forbiddenWords && forbiddenWords.length > 0) ? forbiddenWords : parseRaw(forbiddenInput);
+    const effective =
+      forbiddenWords && forbiddenWords.length > 0
+        ? forbiddenWords
+        : parseRaw(forbiddenInput);
     if (!effective || effective.length === 0) return false;
     const title = (car.nome || "").toLowerCase();
     return effective.some((w) => title.includes(w.toLowerCase()));
@@ -430,23 +648,31 @@ export default function Index() {
   };
 
   // Sorting function
-  const sortCarListings = (cars: CarData[], sortBy: SortOption, direction: SortDirection): CarData[] => {
-    if (sortBy === 'none') return cars;
+  const sortCarListings = (
+    cars: CarData[],
+    sortBy: SortOption,
+    direction: SortDirection,
+  ): CarData[] => {
+    if (sortBy === "none") return cars;
 
     return [...cars].sort((a, b) => {
       let aValue: number;
       let bValue: number;
 
       switch (sortBy) {
-        case 'price':
+        case "price":
           aValue = extractNumericValue(a.valor);
           bValue = extractNumericValue(b.valor);
           break;
-        case 'year':
-          aValue = a.ano ? parseInt(a.ano.toString()) : extractNumericValue(a.nome);
-          bValue = b.ano ? parseInt(b.ano.toString()) : extractNumericValue(b.nome);
+        case "year":
+          aValue = a.ano
+            ? parseInt(a.ano.toString())
+            : extractNumericValue(a.nome);
+          bValue = b.ano
+            ? parseInt(b.ano.toString())
+            : extractNumericValue(b.nome);
           break;
-        case 'km':
+        case "km":
           aValue = extractNumericValue(a.km);
           bValue = extractNumericValue(b.km);
           break;
@@ -454,7 +680,7 @@ export default function Index() {
           return 0;
       }
 
-      if (direction === 'asc') {
+      if (direction === "asc") {
         return aValue - bValue;
       } else {
         return bValue - aValue;
@@ -464,7 +690,7 @@ export default function Index() {
 
   // Apply sorting whenever carListings or sort options change
   React.useEffect(() => {
-    if (carListings.length > 0 && sortBy !== 'none') {
+    if (carListings.length > 0 && sortBy !== "none") {
       const sortedCars = sortCarListings(carListings, sortBy, sortDirection);
       if (JSON.stringify(sortedCars) !== JSON.stringify(carListings)) {
         setListingsWithMeta(sortedCars);
@@ -519,7 +745,10 @@ export default function Index() {
       }
 
       // Filter by price
-      if ((filters.precoMin && filters.precoMin !== "0") || (filters.precoMax && filters.precoMax !== "20000")) {
+      if (
+        (filters.precoMin && filters.precoMin !== "0") ||
+        (filters.precoMax && filters.precoMax !== "20000")
+      ) {
         const priceNumbers = (car.valor || "").toString().replace(/[^\d]/g, "");
         if (priceNumbers) {
           const carPrice = parseInt(priceNumbers);
@@ -530,14 +759,20 @@ export default function Index() {
       }
 
       // Filter by mileage (only apply if user set min/max)
-      const kmMinSpecified = filters.kmMin && filters.kmMin.toString().trim() !== "";
-      const kmMaxSpecified = filters.kmMax && filters.kmMax.toString().trim() !== "";
+      const kmMinSpecified =
+        filters.kmMin && filters.kmMin.toString().trim() !== "";
+      const kmMaxSpecified =
+        filters.kmMax && filters.kmMax.toString().trim() !== "";
       if (kmMinSpecified || kmMaxSpecified) {
         const kmNumbers = (car.km || "").toString().replace(/[^\d]/g, "");
         if (kmNumbers) {
           const carKm = parseInt(kmNumbers);
-          const minKm = kmMinSpecified ? (parseInt(filters.kmMin as any) || 0) : 0;
-          const maxKm = kmMaxSpecified ? (parseInt(filters.kmMax as any) || Infinity) : Infinity;
+          const minKm = kmMinSpecified
+            ? parseInt(filters.kmMin as any) || 0
+            : 0;
+          const maxKm = kmMaxSpecified
+            ? parseInt(filters.kmMax as any) || Infinity
+            : Infinity;
           if (carKm < minKm || carKm > maxKm) return false;
         }
       }
@@ -585,7 +820,8 @@ export default function Index() {
       if (filters.transmissao && filters.transmissao.trim()) {
         const carTransmission = (car.transmissao || "").toLowerCase().trim();
         const filterTransmission = filters.transmissao.toLowerCase().trim();
-        if (!carTransmission || carTransmission !== filterTransmission) return false;
+        if (!carTransmission || carTransmission !== filterTransmission)
+          return false;
       }
 
       // Filter by cor
@@ -627,7 +863,8 @@ export default function Index() {
       if (filters.tipo_veiculo && filters.tipo_veiculo.trim()) {
         const carVehicleType = (car.tipo_veiculo || "").toLowerCase().trim();
         const filterVehicleType = filters.tipo_veiculo.toLowerCase().trim();
-        if (!carVehicleType || carVehicleType !== filterVehicleType) return false;
+        if (!carVehicleType || carVehicleType !== filterVehicleType)
+          return false;
       }
 
       // Filter by situação
@@ -668,7 +905,8 @@ export default function Index() {
     // If we have imported data, filter it instead of scraping new data
     if (originalImportedData.length > 0) {
       setTimeout(() => {
-        const filteredData = filterImportedData(originalImportedData).map(applyMetaToCar);
+        const filteredData =
+          filterImportedData(originalImportedData).map(applyMetaToCar);
         const sortedData = sortCarListings(filteredData, sortBy, sortDirection);
         setListingsWithMeta(sortedData);
         setIsLoading(false);
@@ -689,9 +927,9 @@ export default function Index() {
     if (!preferWorker) {
       // Dev: direct POST (non-stream) for reliability
       try {
-        const res = await fetch(getApiUrl('/api/scraping'), {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+        const res = await fetch(getApiUrl("/api/scraping"), {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify(buildFiltersPayload()),
         });
         if (!res.ok) throw new Error(await res.text());
@@ -700,15 +938,18 @@ export default function Index() {
         const timestamp = Date.now();
         const mappedArr: CarData[] = items.map((car: any, idx: number) => ({
           id: `scraped-${timestamp}-${idx}`,
-          nome: car['Nome do Carro'] || car.nome || `Carro ${idx+1}`,
-          valor: car['Valor'] || car.valor || 'N/A',
-          km: car['KM'] || car.km || 'N/A',
-          localizacao: car['Localização'] || car.localizacao || 'N/A',
-          portal: car['Portal'] || car.portal || 'Scraped',
-          link: car['Link'] || car.link || '#',
-          imagem: car['Imagem'] || car.imagem || 'https://images.unsplash.com/photo-1552519507-da3b142c6e3d?w=400&h=300&fit=crop',
-          ano: car['Ano'] || car.ano || undefined,
-          info: car['Info'] || car.info || undefined,
+          nome: car["Nome do Carro"] || car.nome || `Carro ${idx + 1}`,
+          valor: car["Valor"] || car.valor || "N/A",
+          km: car["KM"] || car.km || "N/A",
+          localizacao: car["Localização"] || car.localizacao || "N/A",
+          portal: car["Portal"] || car.portal || "Scraped",
+          link: car["Link"] || car.link || "#",
+          imagem:
+            car["Imagem"] ||
+            car.imagem ||
+            "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?w=400&h=300&fit=crop",
+          ano: car["Ano"] || car.ano || undefined,
+          info: car["Info"] || car.info || undefined,
           likes: 0,
           dislikes: 0,
           tags: [],
@@ -716,7 +957,7 @@ export default function Index() {
         const filtered = filterImportedData(mappedArr).map(applyMetaToCar);
         setListingsWithMeta(sortCarListings(filtered, sortBy, sortDirection));
       } catch (e) {
-        setImportError('Falha ao executar scraping');
+        setImportError("Falha ao executar scraping");
       } finally {
         setIsLoading(false);
       }
@@ -725,9 +966,9 @@ export default function Index() {
 
     // Prod: try Worker-backed real-time scraping (Cloudflare Durable Object)
     try {
-      const response = await fetch(getApiUrl('/api/scraping') + '?worker=1', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+      const response = await fetch(getApiUrl("/api/scraping") + "?worker=1", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(buildFiltersPayload()),
       });
 
@@ -737,13 +978,15 @@ export default function Index() {
 
       const payload = await response.json();
       if (!payload || !payload.sessionId || !payload.connectUrl) {
-        throw new Error('Resposta inválida do servidor ao iniciar sessão');
+        throw new Error("Resposta inválida do servidor ao iniciar sessão");
       }
 
       setSessionId(payload.sessionId);
       let wsUrl = payload.connectUrl;
-      if (wsUrl.startsWith('http://')) wsUrl = wsUrl.replace('http://', 'ws://');
-      else if (wsUrl.startsWith('https://')) wsUrl = wsUrl.replace('https://', 'wss://');
+      if (wsUrl.startsWith("http://"))
+        wsUrl = wsUrl.replace("http://", "ws://");
+      else if (wsUrl.startsWith("https://"))
+        wsUrl = wsUrl.replace("https://", "wss://");
 
       const ws = new WebSocket(wsUrl);
       wsRef.current = ws;
@@ -754,27 +997,33 @@ export default function Index() {
 
       ws.onmessage = (ev) => {
         try {
-          const text = typeof ev.data === 'string' ? ev.data : '';
+          const text = typeof ev.data === "string" ? ev.data : "";
           if (!text) return;
           let msg: any = null;
-          try { msg = JSON.parse(text); } catch {}
+          try {
+            msg = JSON.parse(text);
+          } catch {}
 
           const eventName = msg && msg.event ? msg.event : null;
-          const eventData = msg && msg.data !== undefined ? msg.data : (msg || text);
+          const eventData =
+            msg && msg.data !== undefined ? msg.data : msg || text;
 
-          if (eventName === 'item') {
+          if (eventName === "item") {
             const car = eventData as any;
             const mapped: CarData = {
-              id: `scraped-${Date.now()}-${Math.random().toString(36).slice(2,8)}`,
-              nome: car['Nome do Carro'] || car.nome || car['Nome'] || 'Carro',
-              valor: car['Valor'] || car.valor || car['Preço'] || 'N/A',
-              km: car['KM'] || car.km || 'N/A',
-              localizacao: car['Localização'] || car.localizacao || 'N/A',
-              portal: car['Portal'] || car.portal || 'Scraped',
-              link: car['Link'] || car.link || '#',
-              imagem: car['Imagem'] || car.imagem || 'https://images.unsplash.com/photo-1552519507-da3b142c6e3d?w=400&h=300&fit=crop',
-              ano: car['Ano'] || car.ano || undefined,
-              info: car['Info'] || car.info || undefined,
+              id: `scraped-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+              nome: car["Nome do Carro"] || car.nome || car["Nome"] || "Carro",
+              valor: car["Valor"] || car.valor || car["Preço"] || "N/A",
+              km: car["KM"] || car.km || "N/A",
+              localizacao: car["Localização"] || car.localizacao || "N/A",
+              portal: car["Portal"] || car.portal || "Scraped",
+              link: car["Link"] || car.link || "#",
+              imagem:
+                car["Imagem"] ||
+                car.imagem ||
+                "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?w=400&h=300&fit=crop",
+              ano: car["Ano"] || car.ano || undefined,
+              info: car["Info"] || car.info || undefined,
               likes: 0,
               dislikes: 0,
               tags: [],
@@ -785,36 +1034,41 @@ export default function Index() {
             if (passes.length > 0) {
               setListingsWithMeta((prev) => {
                 // Check if this car already exists to avoid duplicates
-                const alreadyExists = prev.some(p => p.id === mapped.id);
+                const alreadyExists = prev.some((p) => p.id === mapped.id);
                 if (alreadyExists) return prev;
-                return sortCarListings([...prev, applyMetaToCar(mapped)], sortBy, sortDirection);
+                return sortCarListings(
+                  [...prev, applyMetaToCar(mapped)],
+                  sortBy,
+                  sortDirection,
+                );
               });
             }
-          } else if (eventName === 'done') {
+          } else if (eventName === "done") {
             // 'done' event signals end of streaming - don't add again as items were streamed individually
             setIsLoading(false);
-            try { ws.close(); } catch (e) {}
-          } else if (eventName === 'error' || eventName === 'process_exit') {
+            try {
+              ws.close();
+            } catch (e) {}
+          } else if (eventName === "error" || eventName === "process_exit") {
             setIsLoading(false);
           }
         } catch (err) {}
       };
 
       ws.onerror = () => {
-        setImportError('Erro na conexão websocket');
+        setImportError("Erro na conexão websocket");
         setIsLoading(false);
       };
 
       ws.onclose = () => {
         setWsConnected(false);
       };
-
     } catch (error) {
       // Fallback: non-streaming POST
       try {
-        const res = await fetch(getApiUrl('/api/scraping'), {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+        const res = await fetch(getApiUrl("/api/scraping"), {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify(buildFiltersPayload()),
         });
         if (!res.ok) throw new Error(await res.text());
@@ -823,15 +1077,18 @@ export default function Index() {
         const timestamp = Date.now();
         const mappedArr: CarData[] = items.map((car: any, idx: number) => ({
           id: `scraped-fallback-${timestamp}-${idx}`,
-          nome: car['Nome do Carro'] || car.nome || `Carro ${idx+1}`,
-          valor: car['Valor'] || car.valor || 'N/A',
-          km: car['KM'] || car.km || 'N/A',
-          localizacao: car['Localização'] || car.localizacao || 'N/A',
-          portal: car['Portal'] || car.portal || 'Scraped',
-          link: car['Link'] || car.link || '#',
-          imagem: car['Imagem'] || car.imagem || 'https://images.unsplash.com/photo-1552519507-da3b142c6e3d?w=400&h=300&fit=crop',
-          ano: car['Ano'] || car.ano || undefined,
-          info: car['Info'] || car.info || undefined,
+          nome: car["Nome do Carro"] || car.nome || `Carro ${idx + 1}`,
+          valor: car["Valor"] || car.valor || "N/A",
+          km: car["KM"] || car.km || "N/A",
+          localizacao: car["Localização"] || car.localizacao || "N/A",
+          portal: car["Portal"] || car.portal || "Scraped",
+          link: car["Link"] || car.link || "#",
+          imagem:
+            car["Imagem"] ||
+            car.imagem ||
+            "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?w=400&h=300&fit=crop",
+          ano: car["Ano"] || car.ano || undefined,
+          info: car["Info"] || car.info || undefined,
           likes: 0,
           dislikes: 0,
           tags: [],
@@ -839,7 +1096,7 @@ export default function Index() {
         const filtered = filterImportedData(mappedArr).map(applyMetaToCar);
         setListingsWithMeta(sortCarListings(filtered, sortBy, sortDirection));
       } catch (e) {
-        setImportError('Falha ao executar scraping');
+        setImportError("Falha ao executar scraping");
       } finally {
         setIsLoading(false);
       }
@@ -855,7 +1112,7 @@ export default function Index() {
     } catch (e) {}
     setIsLoading(false);
     setWsConnected(false);
-    setStreamLogs((s) => [...s, '[USER] Parada solicitada']);
+    setStreamLogs((s) => [...s, "[USER] Parada solicitada"]);
   };
 
   const handleImportExcel = () => {
@@ -884,7 +1141,11 @@ export default function Index() {
     try {
       const importedCars = await parseExcelFile(file);
       setOriginalImportedData(importedCars);
-      const sortedCars = sortCarListings(importedCars, sortBy, sortDirection).map(applyMetaToCar);
+      const sortedCars = sortCarListings(
+        importedCars,
+        sortBy,
+        sortDirection,
+      ).map(applyMetaToCar);
       setListingsWithMeta(sortedCars);
     } catch (error) {
       setImportError((error as Error).message);
@@ -951,7 +1212,9 @@ export default function Index() {
               <div className="p-1.5 sm:p-2 bg-blue-600 rounded-lg">
                 <Car className="h-5 w-5 sm:h-6 sm:w-6 text-white" />
               </div>
-              <h1 className="text-xl sm:text-2xl font-bold text-gray-900">MelhorCarro</h1>
+              <h1 className="text-xl sm:text-2xl font-bold text-gray-900">
+                MelhorCarro
+              </h1>
             </div>
             <div className="flex items-center space-x-1 sm:space-x-2">
               <label
@@ -1026,14 +1289,14 @@ export default function Index() {
         <div className="flex flex-col lg:flex-row gap-4 lg:gap-8">
           {/* Filters Sidebar */}
           <div className="hidden lg:block w-80 flex-shrink-0">
-            <Card className="sticky top-4">
+            <Card className="sticky top-4 max-h-[calc(100vh-120px)] overflow-y-auto">
               <CardHeader className="pb-4">
                 <CardTitle className="flex items-center space-x-2 text-lg">
                   <Filter className="h-5 w-5" />
                   <span>Filtros de Busca</span>
                 </CardTitle>
               </CardHeader>
-              <CardContent className="space-y-6">
+              <CardContent className="space-y-6 pb-8">
                 <div className="space-y-3">
                   <Label>Localização</Label>
                   <Input
@@ -1084,7 +1347,10 @@ export default function Index() {
                       placeholder="R$ 0"
                       value={filters.precoMin}
                       onChange={(e) =>
-                        setFilters((prev) => ({ ...prev, precoMin: e.target.value }))
+                        setFilters((prev) => ({
+                          ...prev,
+                          precoMin: e.target.value,
+                        }))
                       }
                     />
                   </div>
@@ -1094,7 +1360,10 @@ export default function Index() {
                       placeholder="R$ 20.000"
                       value={filters.precoMax}
                       onChange={(e) =>
-                        setFilters((prev) => ({ ...prev, precoMax: e.target.value }))
+                        setFilters((prev) => ({
+                          ...prev,
+                          precoMax: e.target.value,
+                        }))
                       }
                     />
                   </div>
@@ -1106,10 +1375,19 @@ export default function Index() {
                     <select
                       className="w-full border rounded p-2 text-sm bg-background"
                       value={filters.kmMin}
-                      onChange={(e) => setFilters((prev) => ({ ...prev, kmMin: e.target.value }))}
+                      onChange={(e) =>
+                        setFilters((prev) => ({
+                          ...prev,
+                          kmMin: e.target.value,
+                        }))
+                      }
                     >
                       {KM_OPTIONS.map((opt) => (
-                        <option key={opt} value={opt}>{opt === '' ? 'Km mínimo' : Number(opt).toLocaleString('pt-BR')}</option>
+                        <option key={opt} value={opt}>
+                          {opt === ""
+                            ? "Km mínimo"
+                            : Number(opt).toLocaleString("pt-BR")}
+                        </option>
                       ))}
                     </select>
                   </div>
@@ -1118,10 +1396,19 @@ export default function Index() {
                     <select
                       className="w-full border rounded p-2 text-sm bg-background"
                       value={filters.kmMax}
-                      onChange={(e) => setFilters((prev) => ({ ...prev, kmMax: e.target.value }))}
+                      onChange={(e) =>
+                        setFilters((prev) => ({
+                          ...prev,
+                          kmMax: e.target.value,
+                        }))
+                      }
                     >
                       {KM_OPTIONS.map((opt) => (
-                        <option key={opt} value={opt}>{opt === '' ? 'Km até' : Number(opt).toLocaleString('pt-BR')}</option>
+                        <option key={opt} value={opt}>
+                          {opt === ""
+                            ? "Km até"
+                            : Number(opt).toLocaleString("pt-BR")}
+                        </option>
                       ))}
                     </select>
                   </div>
@@ -1132,7 +1419,9 @@ export default function Index() {
                   <Input
                     placeholder="Ex: Honda, Toyota..."
                     value={filters.marca}
-                    onChange={(e) => setFilters((prev) => ({ ...prev, marca: e.target.value }))}
+                    onChange={(e) =>
+                      setFilters((prev) => ({ ...prev, marca: e.target.value }))
+                    }
                   />
                 </div>
 
@@ -1143,33 +1432,60 @@ export default function Index() {
                     value={filters.modelo}
                     disabled={!filters.marca.trim()}
                     onChange={(e) => onModelInputChange(e.target.value)}
-                    onFocus={() => { if ((MODEL_OPTIONS[(filters.marca||'').trim().toLowerCase()]||[]).length>0) setShowModelSuggestions(true); }}
-                    onBlur={() => setTimeout(() => setShowModelSuggestions(false), 150)}
+                    onFocus={() => {
+                      if (
+                        (
+                          MODEL_OPTIONS[
+                            (filters.marca || "").trim().toLowerCase()
+                          ] || []
+                        ).length > 0
+                      )
+                        setShowModelSuggestions(true);
+                    }}
+                    onBlur={() =>
+                      setTimeout(() => setShowModelSuggestions(false), 150)
+                    }
                     onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
+                      if (e.key === "Enter") {
                         e.preventDefault();
-                        const first = modelSuggestions && modelSuggestions.length ? modelSuggestions[0] : null;
+                        const first =
+                          modelSuggestions && modelSuggestions.length
+                            ? modelSuggestions[0]
+                            : null;
                         if (first) onSelectModelSuggestion(first);
                         else {
-                          const q = (filters.modelo || '').trim();
-                          const brandKey = (filters.marca || '').trim().toLowerCase();
+                          const q = (filters.modelo || "").trim();
+                          const brandKey = (filters.marca || "")
+                            .trim()
+                            .toLowerCase();
                           const opts = MODEL_OPTIONS[brandKey] || [];
-                          const exact = opts.find((m) => m.toLowerCase() === q.toLowerCase());
+                          const exact = opts.find(
+                            (m) => m.toLowerCase() === q.toLowerCase(),
+                          );
                           if (exact) onSelectModelSuggestion(exact);
                         }
                       }
                     }}
                   />
 
-                  {showModelSuggestions && modelSuggestions && modelSuggestions.length > 0 && (
-                    <ul className="absolute z-50 left-0 right-0 bg-card border rounded mt-1 max-h-56 overflow-auto">
-                      {modelSuggestions.map((m) => (
-                        <li key={m} className="p-2 hover:bg-muted cursor-pointer" onMouseDown={(ev) => { ev.preventDefault(); onSelectModelSuggestion(m); }}>
-                          {m}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
+                  {showModelSuggestions &&
+                    modelSuggestions &&
+                    modelSuggestions.length > 0 && (
+                      <ul className="absolute z-50 left-0 right-0 bg-card border rounded mt-1 max-h-56 overflow-auto">
+                        {modelSuggestions.map((m) => (
+                          <li
+                            key={m}
+                            className="p-2 hover:bg-muted cursor-pointer"
+                            onMouseDown={(ev) => {
+                              ev.preventDefault();
+                              onSelectModelSuggestion(m);
+                            }}
+                          >
+                            {m}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                 </div>
 
                 <div className="space-y-3">
@@ -1211,7 +1527,9 @@ export default function Index() {
                     }
                   >
                     {VEICULO_OPTIONS.map((opt) => (
-                      <option key={opt} value={opt}>{opt || 'Todos'}</option>
+                      <option key={opt} value={opt}>
+                        {opt || "Todos"}
+                      </option>
                     ))}
                   </select>
                 </div>
@@ -1243,7 +1561,9 @@ export default function Index() {
                     }
                   >
                     {COMBUSTIVEL_OPTIONS.map((opt) => (
-                      <option key={opt} value={opt}>{opt || 'Todos'}</option>
+                      <option key={opt} value={opt}>
+                        {opt || "Todos"}
+                      </option>
                     ))}
                   </select>
                 </div>
@@ -1261,7 +1581,9 @@ export default function Index() {
                     }
                   >
                     {TRANSMISSAO_OPTIONS.map((opt) => (
-                      <option key={opt} value={opt}>{opt || 'Todas'}</option>
+                      <option key={opt} value={opt}>
+                        {opt || "Todas"}
+                      </option>
                     ))}
                   </select>
                 </div>
@@ -1279,7 +1601,9 @@ export default function Index() {
                     }
                   >
                     {MOTOR_OPTIONS.map((opt) => (
-                      <option key={opt} value={opt}>{opt || 'Todos'}</option>
+                      <option key={opt} value={opt}>
+                        {opt || "Todos"}
+                      </option>
                     ))}
                   </select>
                 </div>
@@ -1297,7 +1621,9 @@ export default function Index() {
                     }
                   >
                     {COR_OPTIONS.map((opt) => (
-                      <option key={opt} value={opt}>{opt || 'Todas'}</option>
+                      <option key={opt} value={opt}>
+                        {opt || "Todas"}
+                      </option>
                     ))}
                   </select>
                 </div>
@@ -1315,7 +1641,9 @@ export default function Index() {
                     }
                   >
                     {PORTAS_OPTIONS.map((opt) => (
-                      <option key={opt} value={opt}>{opt || 'Todas'}</option>
+                      <option key={opt} value={opt}>
+                        {opt || "Todas"}
+                      </option>
                     ))}
                   </select>
                 </div>
@@ -1333,7 +1661,9 @@ export default function Index() {
                     }
                   >
                     {DIRECAO_OPTIONS.map((opt) => (
-                      <option key={opt} value={opt}>{opt || 'Todas'}</option>
+                      <option key={opt} value={opt}>
+                        {opt || "Todas"}
+                      </option>
                     ))}
                   </select>
                 </div>
@@ -1351,7 +1681,9 @@ export default function Index() {
                     }
                   >
                     {TRACAO_OPTIONS.map((opt) => (
-                      <option key={opt} value={opt}>{opt || 'Todas'}</option>
+                      <option key={opt} value={opt}>
+                        {opt || "Todas"}
+                      </option>
                     ))}
                   </select>
                 </div>
@@ -1369,7 +1701,9 @@ export default function Index() {
                     }
                   >
                     {SITUACAO_OPTIONS.map((opt) => (
-                      <option key={opt} value={opt}>{opt || 'Todas'}</option>
+                      <option key={opt} value={opt}>
+                        {opt || "Todas"}
+                      </option>
                     ))}
                   </select>
                 </div>
@@ -1430,22 +1764,57 @@ export default function Index() {
                   <Label htmlFor="blindado">Blindado</Label>
                 </div>
 
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    id="captureFullDetails"
+                    checked={filters.captureFullDetails}
+                    onCheckedChange={(c) =>
+                      setFilters((prev) => ({
+                        ...prev,
+                        captureFullDetails: Boolean(c),
+                      }))
+                    }
+                  />
+                  <Label htmlFor="captureFullDetails" className="font-semibold">
+                    Capturar Detalhes Completo
+                  </Label>
+                </div>
+                <p className="text-xs text-gray-500 pl-6">
+                  Captura: Combustível, Potência do Motor, Câmbio, Sistema
+                  Elétrico
+                </p>
+
                 <div className="space-y-3">
                   <Label>Sites de captura</Label>
                   <div className="grid grid-cols-2 gap-2">
                     {AVAILABLE_PORTALS.map((p) => (
-                      <label key={p} className="flex items-center space-x-2 text-sm">
-                        <input type="checkbox" checked={selectedSites.includes(p)} onChange={(e) => {
-                          if (e.target.checked) setSelectedSites((s) => Array.from(new Set([...s, p])));
-                          else setSelectedSites((s) => s.filter(x => x !== p));
-                        }} />
+                      <label
+                        key={p}
+                        className="flex items-center space-x-2 text-sm"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={selectedSites.includes(p)}
+                          onChange={(e) => {
+                            if (e.target.checked)
+                              setSelectedSites((s) =>
+                                Array.from(new Set([...s, p])),
+                              );
+                            else
+                              setSelectedSites((s) => s.filter((x) => x !== p));
+                          }}
+                        />
                         <span>{p}</span>
                       </label>
                     ))}
                   </div>
                 </div>
 
-                <div data-orientation="horizontal" role="none" className="shrink-0 bg-border h-[1px] w-full" />
+                <div
+                  data-orientation="horizontal"
+                  role="none"
+                  className="shrink-0 bg-border h-[1px] w-full"
+                />
 
                 {/* tags and forbidden words */}
                 <div className="space-y-3">
@@ -1459,16 +1828,36 @@ export default function Index() {
                   />
                   <div className="flex items-center justify-between">
                     <div className="flex items-center space-x-2">
-                      <Checkbox id="ignoreForbidden" checked={ignoreForbidden} onCheckedChange={(c) => setIgnoreForbidden(Boolean(c))} />
-                      <Label htmlFor="ignoreForbidden">Ignorar anúncios com palavras proibidas</Label>
+                      <Checkbox
+                        id="ignoreForbidden"
+                        checked={ignoreForbidden}
+                        onCheckedChange={(c) => setIgnoreForbidden(Boolean(c))}
+                      />
+                      <Label htmlFor="ignoreForbidden">
+                        Ignorar anúncios com palavras proibidas
+                      </Label>
                     </div>
-                    <Button size="sm" onClick={() => { setForbiddenWords([]); setForbiddenInput(''); setSelectedSites([]); }}>Limpar</Button>
+                    <Button
+                      size="sm"
+                      onClick={() => {
+                        setForbiddenWords([]);
+                        setForbiddenInput("");
+                        setSelectedSites([]);
+                      }}
+                    >
+                      Limpar
+                    </Button>
                   </div>
                 </div>
 
                 <div className="space-y-3">
                   <Label>ZenRows API Key (apenas para Webmotors)</Label>
-                  <Input type="password" placeholder="Opcional" value={zenrowsKey} onChange={(e) => setZenrowsKey(e.target.value)} />
+                  <Input
+                    type="password"
+                    placeholder="Opcional"
+                    value={zenrowsKey}
+                    onChange={(e) => setZenrowsKey(e.target.value)}
+                  />
                 </div>
 
                 <div className="flex flex-col sm:flex-row sm:items-center sm:space-x-3">
@@ -1480,7 +1869,11 @@ export default function Index() {
                     {isLoading ? (
                       <div className="flex items-center space-x-2">
                         <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-                        <span>{originalImportedData.length > 0 ? "Filtrando..." : "Executando Scraping..."}</span>
+                        <span>
+                          {originalImportedData.length > 0
+                            ? "Filtrando..."
+                            : "Executando Scraping..."}
+                        </span>
                       </div>
                     ) : (
                       <>
@@ -1493,10 +1886,89 @@ export default function Index() {
                   </Button>
 
                   {isLoading && (
-                    <Button variant="destructive" className="mt-3 sm:mt-0 w-full sm:w-auto" onClick={stopStreaming}>
+                    <Button
+                      variant="destructive"
+                      className="mt-3 sm:mt-0 w-full sm:w-auto"
+                      onClick={stopStreaming}
+                    >
                       ⛔ Parar
                     </Button>
                   )}
+                </div>
+
+                <Separator className="my-6" />
+
+                {/* Preference Ranking - Inside scrollable card */}
+                <div className="space-y-4">
+                  <h3 className="font-semibold text-lg flex items-center gap-2">
+                    🎯 Suas Preferências
+                  </h3>
+                  <div className="space-y-3">
+                    {[
+                      {
+                        key: "quilometragem" as const,
+                        label: "Quilometragem",
+                        icon: "🛣️",
+                        description: "Quanto menor, melhor",
+                      },
+                      {
+                        key: "motor" as const,
+                        label: "Motor",
+                        icon: "⚙️",
+                        description: "Quanto maior, melhor",
+                      },
+                      {
+                        key: "portas" as const,
+                        label: "Portas",
+                        icon: "🚪",
+                        description: "Quantidade de portas",
+                      },
+                      {
+                        key: "ano" as const,
+                        label: "Ano",
+                        icon: "📅",
+                        description: "Quanto mais recente, melhor",
+                      },
+                    ].map(({ key, label, icon, description }) => (
+                      <div
+                        key={key}
+                        className="p-3 rounded-lg border border-gray-200 bg-gray-50"
+                      >
+                        <div className="flex items-center justify-between mb-2">
+                          <label className="font-medium text-sm">
+                            <span className="text-lg mr-2">{icon}</span>
+                            {label}
+                          </label>
+                          <span className="bg-blue-100 text-blue-700 px-2 py-1 rounded text-xs font-bold">
+                            {preferenceRanking[key]}
+                          </span>
+                        </div>
+                        <p className="text-xs text-gray-600 mb-2">
+                          {description}
+                        </p>
+                        <div className="flex gap-1">
+                          {Array.from({ length: 6 }).map((_, i) => (
+                            <button
+                              key={i}
+                              onClick={() =>
+                                handlePreferenceRankingChange({
+                                  ...preferenceRanking,
+                                  [key]: i,
+                                })
+                              }
+                              className={`flex-1 py-1 text-xs font-medium rounded transition-colors ${
+                                preferenceRanking[key] === i
+                                  ? "bg-blue-600 text-white"
+                                  : "bg-gray-200 text-gray-700 hover:bg-gray-300"
+                              }`}
+                            >
+                              {i}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               </CardContent>
             </Card>
@@ -1533,39 +2005,89 @@ export default function Index() {
                   <div className="grid grid-cols-2 gap-3">
                     <div className="space-y-2">
                       <Label>Ano Mínimo</Label>
-                      <Input placeholder="2014" value={filters.anoMin} onChange={(e) => setFilters((p) => ({ ...p, anoMin: e.target.value }))} />
+                      <Input
+                        placeholder="2014"
+                        value={filters.anoMin}
+                        onChange={(e) =>
+                          setFilters((p) => ({ ...p, anoMin: e.target.value }))
+                        }
+                      />
                     </div>
                     <div className="space-y-2">
                       <Label>Ano Máximo</Label>
-                      <Input placeholder="2025" value={filters.anoMax} onChange={(e) => setFilters((p) => ({ ...p, anoMax: e.target.value }))} />
+                      <Input
+                        placeholder="2025"
+                        value={filters.anoMax}
+                        onChange={(e) =>
+                          setFilters((p) => ({ ...p, anoMax: e.target.value }))
+                        }
+                      />
                     </div>
                   </div>
 
                   <div className="grid grid-cols-2 gap-3">
                     <div className="space-y-2">
                       <Label>Preço Mínimo</Label>
-                      <Input placeholder="R$ 0" value={filters.precoMin} onChange={(e) => setFilters((p) => ({ ...p, precoMin: e.target.value }))} />
+                      <Input
+                        placeholder="R$ 0"
+                        value={filters.precoMin}
+                        onChange={(e) =>
+                          setFilters((p) => ({
+                            ...p,
+                            precoMin: e.target.value,
+                          }))
+                        }
+                      />
                     </div>
                     <div className="space-y-2">
                       <Label>Preço Máximo</Label>
-                      <Input placeholder="R$ 20.000" value={filters.precoMax} onChange={(e) => setFilters((p) => ({ ...p, precoMax: e.target.value }))} />
+                      <Input
+                        placeholder="R$ 20.000"
+                        value={filters.precoMax}
+                        onChange={(e) =>
+                          setFilters((p) => ({
+                            ...p,
+                            precoMax: e.target.value,
+                          }))
+                        }
+                      />
                     </div>
                   </div>
 
                   <div className="grid grid-cols-2 gap-3">
                     <div className="space-y-2">
                       <Label>KM Mínimo</Label>
-                      <select className="w-full border rounded p-2 text-sm bg-background" value={filters.kmMin} onChange={(e) => setFilters((p) => ({ ...p, kmMin: e.target.value }))}>
+                      <select
+                        className="w-full border rounded p-2 text-sm bg-background"
+                        value={filters.kmMin}
+                        onChange={(e) =>
+                          setFilters((p) => ({ ...p, kmMin: e.target.value }))
+                        }
+                      >
                         {KM_OPTIONS.map((opt) => (
-                          <option key={opt} value={opt}>{opt === '' ? 'Km mínimo' : Number(opt).toLocaleString('pt-BR')}</option>
+                          <option key={opt} value={opt}>
+                            {opt === ""
+                              ? "Km mínimo"
+                              : Number(opt).toLocaleString("pt-BR")}
+                          </option>
                         ))}
                       </select>
                     </div>
                     <div className="space-y-2">
                       <Label>KM Máximo</Label>
-                      <select className="w-full border rounded p-2 text-sm bg-background" value={filters.kmMax} onChange={(e) => setFilters((p) => ({ ...p, kmMax: e.target.value }))}>
+                      <select
+                        className="w-full border rounded p-2 text-sm bg-background"
+                        value={filters.kmMax}
+                        onChange={(e) =>
+                          setFilters((p) => ({ ...p, kmMax: e.target.value }))
+                        }
+                      >
                         {KM_OPTIONS.map((opt) => (
-                          <option key={opt} value={opt}>{opt === '' ? 'Km até' : Number(opt).toLocaleString('pt-BR')}</option>
+                          <option key={opt} value={opt}>
+                            {opt === ""
+                              ? "Km até"
+                              : Number(opt).toLocaleString("pt-BR")}
+                          </option>
                         ))}
                       </select>
                     </div>
@@ -1573,26 +2095,89 @@ export default function Index() {
 
                   <div className="space-y-3">
                     <Label>Marca</Label>
-                    <Input placeholder="Ex: Honda, Toyota..." value={filters.marca} onChange={(e) => setFilters((p) => ({ ...p, marca: e.target.value }))} />
+                    <Input
+                      placeholder="Ex: Honda, Toyota..."
+                      value={filters.marca}
+                      onChange={(e) =>
+                        setFilters((p) => ({ ...p, marca: e.target.value }))
+                      }
+                    />
                   </div>
 
                   <div className="space-y-3 relative">
                     <Label>Modelo</Label>
-                    <Input placeholder="Procure por modelo" value={filters.modelo} disabled={!filters.marca.trim()} onChange={(e) => onModelInputChange(e.target.value)} onFocus={() => { if ((MODEL_OPTIONS[(filters.marca||'').trim().toLowerCase()]||[]).length>0) setShowModelSuggestions(true); }} onBlur={() => setTimeout(() => setShowModelSuggestions(false), 150)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); const first = modelSuggestions && modelSuggestions.length ? modelSuggestions[0] : null; if (first) onSelectModelSuggestion(first); else { const q = (filters.modelo || '').trim(); const brandKey = (filters.marca || '').trim().toLowerCase(); const opts = MODEL_OPTIONS[brandKey] || []; const exact = opts.find((m) => m.toLowerCase() === q.toLowerCase()); if (exact) onSelectModelSuggestion(exact); } } }} />
-                    {showModelSuggestions && modelSuggestions && modelSuggestions.length > 0 && (
-                      <ul className="absolute z-50 left-0 right-0 bg-card border rounded mt-1 max-h-56 overflow-auto">
-                        {modelSuggestions.map((m) => (
-                          <li key={m} className="p-2 hover:bg-muted cursor-pointer" onMouseDown={(ev) => { ev.preventDefault(); onSelectModelSuggestion(m); }}>
-                            {m}
-                          </li>
-                        ))}
-                      </ul>
-                    )}
+                    <Input
+                      placeholder="Procure por modelo"
+                      value={filters.modelo}
+                      disabled={!filters.marca.trim()}
+                      onChange={(e) => onModelInputChange(e.target.value)}
+                      onFocus={() => {
+                        if (
+                          (
+                            MODEL_OPTIONS[
+                              (filters.marca || "").trim().toLowerCase()
+                            ] || []
+                          ).length > 0
+                        )
+                          setShowModelSuggestions(true);
+                      }}
+                      onBlur={() =>
+                        setTimeout(() => setShowModelSuggestions(false), 150)
+                      }
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          const first =
+                            modelSuggestions && modelSuggestions.length
+                              ? modelSuggestions[0]
+                              : null;
+                          if (first) onSelectModelSuggestion(first);
+                          else {
+                            const q = (filters.modelo || "").trim();
+                            const brandKey = (filters.marca || "")
+                              .trim()
+                              .toLowerCase();
+                            const opts = MODEL_OPTIONS[brandKey] || [];
+                            const exact = opts.find(
+                              (m) => m.toLowerCase() === q.toLowerCase(),
+                            );
+                            if (exact) onSelectModelSuggestion(exact);
+                          }
+                        }
+                      }}
+                    />
+                    {showModelSuggestions &&
+                      modelSuggestions &&
+                      modelSuggestions.length > 0 && (
+                        <ul className="absolute z-50 left-0 right-0 bg-card border rounded mt-1 max-h-56 overflow-auto">
+                          {modelSuggestions.map((m) => (
+                            <li
+                              key={m}
+                              className="p-2 hover:bg-muted cursor-pointer"
+                              onMouseDown={(ev) => {
+                                ev.preventDefault();
+                                onSelectModelSuggestion(m);
+                              }}
+                            >
+                              {m}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
                   </div>
 
                   <div className="space-y-3">
                     <Label>Carroceria</Label>
-                    <select className="w-full border rounded p-2 text-sm bg-background" value={filters.carroceria} onChange={(e) => setFilters((p) => ({ ...p, carroceria: e.target.value }))}>
+                    <select
+                      className="w-full border rounded p-2 text-sm bg-background"
+                      value={filters.carroceria}
+                      onChange={(e) =>
+                        setFilters((p) => ({
+                          ...p,
+                          carroceria: e.target.value,
+                        }))
+                      }
+                    >
                       <option value="">Todas</option>
                       <option>Buggy</option>
                       <option>Caminhão Leve</option>
@@ -1601,7 +2186,7 @@ export default function Index() {
                       <option>Hatch</option>
                       <option>Perua</option>
                       <option>Pick-up</option>
-                      <option>Sedã</option>
+                      <option>Sed��</option>
                       <option>SUV</option>
                       <option>Van/Utilitário</option>
                     </select>
@@ -1609,119 +2194,266 @@ export default function Index() {
 
                   <div className="space-y-3">
                     <Label>Tipo de Veículo</Label>
-                    <select className="w-full border rounded p-2 text-sm bg-background" value={filters.tipo_veiculo} onChange={(e) => setFilters((p) => ({ ...p, tipo_veiculo: e.target.value }))}>
+                    <select
+                      className="w-full border rounded p-2 text-sm bg-background"
+                      value={filters.tipo_veiculo}
+                      onChange={(e) =>
+                        setFilters((p) => ({
+                          ...p,
+                          tipo_veiculo: e.target.value,
+                        }))
+                      }
+                    >
                       {VEICULO_OPTIONS.map((opt) => (
-                        <option key={opt} value={opt}>{opt || 'Todos'}</option>
+                        <option key={opt} value={opt}>
+                          {opt || "Todos"}
+                        </option>
                       ))}
                     </select>
                   </div>
 
                   <div className="space-y-3">
                     <Label>Versão</Label>
-                    <Input placeholder="Ex: GLi, XLS, etc..." value={filters.versao} onChange={(e) => setFilters((p) => ({ ...p, versao: e.target.value }))} />
+                    <Input
+                      placeholder="Ex: GLi, XLS, etc..."
+                      value={filters.versao}
+                      onChange={(e) =>
+                        setFilters((p) => ({ ...p, versao: e.target.value }))
+                      }
+                    />
                   </div>
 
                   <div className="space-y-3">
                     <Label>Combustível</Label>
-                    <select className="w-full border rounded p-2 text-sm bg-background" value={filters.combustivel} onChange={(e) => setFilters((p) => ({ ...p, combustivel: e.target.value }))}>
+                    <select
+                      className="w-full border rounded p-2 text-sm bg-background"
+                      value={filters.combustivel}
+                      onChange={(e) =>
+                        setFilters((p) => ({
+                          ...p,
+                          combustivel: e.target.value,
+                        }))
+                      }
+                    >
                       {COMBUSTIVEL_OPTIONS.map((opt) => (
-                        <option key={opt} value={opt}>{opt || 'Todos'}</option>
+                        <option key={opt} value={opt}>
+                          {opt || "Todos"}
+                        </option>
                       ))}
                     </select>
                   </div>
 
                   <div className="space-y-3">
                     <Label>Transmissão</Label>
-                    <select className="w-full border rounded p-2 text-sm bg-background" value={filters.transmissao} onChange={(e) => setFilters((p) => ({ ...p, transmissao: e.target.value }))}>
+                    <select
+                      className="w-full border rounded p-2 text-sm bg-background"
+                      value={filters.transmissao}
+                      onChange={(e) =>
+                        setFilters((p) => ({
+                          ...p,
+                          transmissao: e.target.value,
+                        }))
+                      }
+                    >
                       {TRANSMISSAO_OPTIONS.map((opt) => (
-                        <option key={opt} value={opt}>{opt || 'Todas'}</option>
+                        <option key={opt} value={opt}>
+                          {opt || "Todas"}
+                        </option>
                       ))}
                     </select>
                   </div>
 
                   <div className="space-y-3">
                     <Label>Motor</Label>
-                    <select className="w-full border rounded p-2 text-sm bg-background" value={filters.motor} onChange={(e) => setFilters((p) => ({ ...p, motor: e.target.value }))}>
+                    <select
+                      className="w-full border rounded p-2 text-sm bg-background"
+                      value={filters.motor}
+                      onChange={(e) =>
+                        setFilters((p) => ({ ...p, motor: e.target.value }))
+                      }
+                    >
                       {MOTOR_OPTIONS.map((opt) => (
-                        <option key={opt} value={opt}>{opt || 'Todos'}</option>
+                        <option key={opt} value={opt}>
+                          {opt || "Todos"}
+                        </option>
                       ))}
                     </select>
                   </div>
 
                   <div className="space-y-3">
                     <Label>Cor</Label>
-                    <select className="w-full border rounded p-2 text-sm bg-background" value={filters.cor} onChange={(e) => setFilters((p) => ({ ...p, cor: e.target.value }))}>
+                    <select
+                      className="w-full border rounded p-2 text-sm bg-background"
+                      value={filters.cor}
+                      onChange={(e) =>
+                        setFilters((p) => ({ ...p, cor: e.target.value }))
+                      }
+                    >
                       {COR_OPTIONS.map((opt) => (
-                        <option key={opt} value={opt}>{opt || 'Todas'}</option>
+                        <option key={opt} value={opt}>
+                          {opt || "Todas"}
+                        </option>
                       ))}
                     </select>
                   </div>
 
                   <div className="space-y-3">
                     <Label>Portas</Label>
-                    <select className="w-full border rounded p-2 text-sm bg-background" value={filters.portas} onChange={(e) => setFilters((p) => ({ ...p, portas: e.target.value }))}>
+                    <select
+                      className="w-full border rounded p-2 text-sm bg-background"
+                      value={filters.portas}
+                      onChange={(e) =>
+                        setFilters((p) => ({ ...p, portas: e.target.value }))
+                      }
+                    >
                       {PORTAS_OPTIONS.map((opt) => (
-                        <option key={opt} value={opt}>{opt || 'Todas'}</option>
+                        <option key={opt} value={opt}>
+                          {opt || "Todas"}
+                        </option>
                       ))}
                     </select>
                   </div>
 
                   <div className="space-y-3">
                     <Label>Direção</Label>
-                    <select className="w-full border rounded p-2 text-sm bg-background" value={filters.direcao} onChange={(e) => setFilters((p) => ({ ...p, direcao: e.target.value }))}>
+                    <select
+                      className="w-full border rounded p-2 text-sm bg-background"
+                      value={filters.direcao}
+                      onChange={(e) =>
+                        setFilters((p) => ({ ...p, direcao: e.target.value }))
+                      }
+                    >
                       {DIRECAO_OPTIONS.map((opt) => (
-                        <option key={opt} value={opt}>{opt || 'Todas'}</option>
+                        <option key={opt} value={opt}>
+                          {opt || "Todas"}
+                        </option>
                       ))}
                     </select>
                   </div>
 
                   <div className="space-y-3">
                     <Label>Controle de Tração</Label>
-                    <select className="w-full border rounded p-2 text-sm bg-background" value={filters.tracao} onChange={(e) => setFilters((p) => ({ ...p, tracao: e.target.value }))}>
+                    <select
+                      className="w-full border rounded p-2 text-sm bg-background"
+                      value={filters.tracao}
+                      onChange={(e) =>
+                        setFilters((p) => ({ ...p, tracao: e.target.value }))
+                      }
+                    >
                       {TRACAO_OPTIONS.map((opt) => (
-                        <option key={opt} value={opt}>{opt || 'Todas'}</option>
+                        <option key={opt} value={opt}>
+                          {opt || "Todas"}
+                        </option>
                       ))}
                     </select>
                   </div>
 
                   <div className="space-y-3">
                     <Label>Situação</Label>
-                    <select className="w-full border rounded p-2 text-sm bg-background" value={filters.situacao} onChange={(e) => setFilters((p) => ({ ...p, situacao: e.target.value }))}>
+                    <select
+                      className="w-full border rounded p-2 text-sm bg-background"
+                      value={filters.situacao}
+                      onChange={(e) =>
+                        setFilters((p) => ({ ...p, situacao: e.target.value }))
+                      }
+                    >
                       {SITUACAO_OPTIONS.map((opt) => (
-                        <option key={opt} value={opt}>{opt || 'Todas'}</option>
+                        <option key={opt} value={opt}>
+                          {opt || "Todas"}
+                        </option>
                       ))}
                     </select>
                   </div>
 
                   <div className="flex items-center space-x-2">
-                    <Checkbox id="historico_mobile" checked={filters.historico} onCheckedChange={(c) => setFilters((p) => ({ ...p, historico: Boolean(c) }))} />
+                    <Checkbox
+                      id="historico_mobile"
+                      checked={filters.historico}
+                      onCheckedChange={(c) =>
+                        setFilters((p) => ({ ...p, historico: Boolean(c) }))
+                      }
+                    />
                     <Label htmlFor="historico_mobile">Histórico Veicular</Label>
                   </div>
 
                   <div className="flex items-center space-x-2">
-                    <Checkbox id="vistoriado_mobile" checked={filters.vistoriado} onCheckedChange={(c) => setFilters((p) => ({ ...p, vistoriado: Boolean(c) }))} />
+                    <Checkbox
+                      id="vistoriado_mobile"
+                      checked={filters.vistoriado}
+                      onCheckedChange={(c) =>
+                        setFilters((p) => ({ ...p, vistoriado: Boolean(c) }))
+                      }
+                    />
                     <Label htmlFor="vistoriado_mobile">Vistoriado</Label>
                   </div>
 
                   <div className="flex items-center space-x-2">
-                    <Checkbox id="aceita_troca_mobile" checked={filters.aceita_troca} onCheckedChange={(c) => setFilters((p) => ({ ...p, aceita_troca: Boolean(c) }))} />
+                    <Checkbox
+                      id="aceita_troca_mobile"
+                      checked={filters.aceita_troca}
+                      onCheckedChange={(c) =>
+                        setFilters((p) => ({ ...p, aceita_troca: Boolean(c) }))
+                      }
+                    />
                     <Label htmlFor="aceita_troca_mobile">Aceita Troca</Label>
                   </div>
 
                   <div className="flex items-center space-x-2">
-                    <Checkbox id="blindado_mobile" checked={filters.blindado} onCheckedChange={(c) => setFilters((p) => ({ ...p, blindado: Boolean(c) }))} />
+                    <Checkbox
+                      id="blindado_mobile"
+                      checked={filters.blindado}
+                      onCheckedChange={(c) =>
+                        setFilters((p) => ({ ...p, blindado: Boolean(c) }))
+                      }
+                    />
                     <Label htmlFor="blindado_mobile">Blindado</Label>
                   </div>
+
+                  <div className="flex items-center space-x-2">
+                    <Checkbox
+                      id="captureFullDetails_mobile"
+                      checked={filters.captureFullDetails}
+                      onCheckedChange={(c) =>
+                        setFilters((prev) => ({
+                          ...prev,
+                          captureFullDetails: Boolean(c),
+                        }))
+                      }
+                    />
+                    <Label
+                      htmlFor="captureFullDetails_mobile"
+                      className="font-semibold"
+                    >
+                      Capturar Detalhes Completo
+                    </Label>
+                  </div>
+                  <p className="text-xs text-gray-500 pl-6">
+                    Captura: Combustível, Potência do Motor, Câmbio, Sistema
+                    Elétrico
+                  </p>
 
                   <div className="space-y-3">
                     <Label>Sites de captura</Label>
                     <div className="grid grid-cols-2 gap-2">
                       {AVAILABLE_PORTALS.map((p) => (
-                        <label key={p} className="flex items-center space-x-2 text-sm">
-                          <input type="checkbox" checked={selectedSites.includes(p)} onChange={(e) => {
-                            if (e.target.checked) setSelectedSites((s) => Array.from(new Set([...s, p])));
-                            else setSelectedSites((s) => s.filter(x => x !== p));
-                          }} />
+                        <label
+                          key={p}
+                          className="flex items-center space-x-2 text-sm"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={selectedSites.includes(p)}
+                            onChange={(e) => {
+                              if (e.target.checked)
+                                setSelectedSites((s) =>
+                                  Array.from(new Set([...s, p])),
+                                );
+                              else
+                                setSelectedSites((s) =>
+                                  s.filter((x) => x !== p),
+                                );
+                            }}
+                          />
                           <span>{p}</span>
                         </label>
                       ))}
@@ -1730,21 +2462,94 @@ export default function Index() {
 
                   <div className="space-y-3">
                     <Label>Palavras proibidas (separadas por vírgula)</Label>
-                    <textarea className="w-full border rounded p-2 text-sm" value={forbiddenInput} onChange={(e) => setForbiddenInput(e.target.value)} onBlur={() => setForbiddenFromString(forbiddenInput)} placeholder="ex: seminovo, leilão, batido" />
+                    <textarea
+                      className="w-full border rounded p-2 text-sm"
+                      value={forbiddenInput}
+                      onChange={(e) => setForbiddenInput(e.target.value)}
+                      onBlur={() => setForbiddenFromString(forbiddenInput)}
+                      placeholder="ex: seminovo, leilão, batido"
+                    />
                     <div className="flex items-center justify-between">
                       <div className="flex items-center space-x-2">
-                        <Checkbox id="ignoreForbiddenMobile" checked={ignoreForbidden} onCheckedChange={(c) => setIgnoreForbidden(Boolean(c))} />
-                        <Label htmlFor="ignoreForbiddenMobile">Ignorar anúncios com palavras proibidas</Label>
+                        <Checkbox
+                          id="ignoreForbiddenMobile"
+                          checked={ignoreForbidden}
+                          onCheckedChange={(c) =>
+                            setIgnoreForbidden(Boolean(c))
+                          }
+                        />
+                        <Label htmlFor="ignoreForbiddenMobile">
+                          Ignorar anúncios com palavras proibidas
+                        </Label>
                       </div>
-                      <Button size="sm" onClick={() => { setForbiddenWords([]); setForbiddenInput(''); setSelectedSites([]); }}>Limpar</Button>
+                      <Button
+                        size="sm"
+                        onClick={() => {
+                          setForbiddenWords([]);
+                          setForbiddenInput("");
+                          setSelectedSites([]);
+                        }}
+                      >
+                        Limpar
+                      </Button>
                     </div>
                   </div>
 
+                  <div className="border-t pt-4">
+                    <Label className="text-base font-semibold mb-3 block">
+                      🎯 Suas Preferências
+                    </Label>
+                    <div className="space-y-3">
+                      {[
+                        {
+                          key: "quilometragem" as const,
+                          label: "Quilometragem",
+                          icon: "🛣️",
+                        },
+                        { key: "motor" as const, label: "Motor", icon: "⚙️" },
+                        { key: "portas" as const, label: "Portas", icon: "🚪" },
+                        { key: "ano" as const, label: "Ano", icon: "📅" },
+                      ].map(({ key, label, icon }) => (
+                        <div key={key} className="space-y-1">
+                          <div className="flex justify-between items-center text-sm">
+                            <label className="font-medium">
+                              {icon} {label}
+                            </label>
+                            <span className="bg-blue-100 text-blue-700 px-2 py-1 rounded text-xs font-bold">
+                              {preferenceRanking[key]}
+                            </span>
+                          </div>
+                          <div className="flex gap-1">
+                            {Array.from({ length: 6 }).map((_, i) => (
+                              <button
+                                key={i}
+                                onClick={() =>
+                                  handlePreferenceRankingChange({
+                                    ...preferenceRanking,
+                                    [key]: i,
+                                  })
+                                }
+                                className={`flex-1 py-1 text-xs font-medium rounded transition-colors ${preferenceRanking[key] === i ? "bg-blue-600 text-white" : "bg-gray-200 text-gray-700 hover:bg-gray-300"}`}
+                              >
+                                {i}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
 
                   <div className="flex flex-col sm:flex-row sm:items-center sm:space-x-3">
-                    <Button onClick={handleSearch} className="w-full" disabled={isLoading}>
+                    <Button
+                      onClick={handleSearch}
+                      className="w-full"
+                      disabled={isLoading}
+                    >
                       <Search className="h-4 w-4 mr-2" />
-                      {originalImportedData.length > 0 ? "Filtrar" : "Executar Scraping"}
+                      {originalImportedData.length > 0
+                        ? "Filtrar"
+                        : "Executar Scraping"}
                     </Button>
                   </div>
                 </div>
@@ -1755,76 +2560,287 @@ export default function Index() {
           {/* Main Content (listings) */}
           <div className="flex-1">
             <div className="mb-4 flex items-center justify-between">
-                  <div className="flex space-x-2">
-                    <button className={`px-3 py-1 rounded ${activeTab==='all'?'bg-blue-600 text-white':'bg-gray-100'}`} onClick={() => setActiveTab('all')}>Todos <span className="ml-1 text-sm">({carListings.length})</span></button>
-                    <button className={`px-3 py-1 rounded ${activeTab==='liked'?'bg-green-600 text-white':'bg-gray-100'}`} onClick={() => setActiveTab('liked')}>Curtidos <span className="ml-1 text-sm">({Object.values(archivedRef.current).filter(c => (metaRef.current[c.id]?.likes || 0) > 0).length})</span></button>
-                    <button className={`px-3 py-1 rounded ${activeTab==='disliked'?'bg-red-600 text-white':'bg-gray-100'}`} onClick={() => setActiveTab('disliked')}>Descartados <span className="ml-1 text-sm">({Object.values(archivedRef.current).filter(c => (metaRef.current[c.id]?.dislikes || 0) > 0).length})</span></button>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <Button variant={sortBy==='price' ? 'default' : 'outline'} size="sm" onClick={() => setSortBy('price')}>Preço</Button>
-                    <Button variant={sortBy==='year' ? 'default' : 'outline'} size="sm" onClick={() => setSortBy('year')}>Ano</Button>
-                    <Button variant={sortBy==='km' ? 'default' : 'outline'} size="sm" onClick={() => setSortBy('km')}>KM</Button>
-                    <Button variant="outline" size="sm" onClick={() => setSortDirection((d) => (d === 'asc' ? 'desc' : 'asc'))}>{sortDirection === 'asc' ? 'Asc' : 'Desc'}</Button>
-                  </div>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {displayedListings.map((car) => (
-                <Card key={car.id} className="overflow-hidden hover:shadow-lg transition-shadow cursor-pointer" onClick={() => window.open(car.link || '#', '_blank')}>
-                  <div className="relative">
-                    <img src={car.imagem} alt={car.nome} className="w-full h-40 sm:h-48 object-cover" />
-                    <Badge className={`absolute top-2 sm:top-3 right-2 sm:right-3 text-xs sm:text-sm ${getPortalColor(car.portal)}`}>{car.portal}</Badge>
-                  </div>
-                  <CardContent className="p-3 sm:p-4">
-                    <h3 className="font-semibold text-base sm:text-lg mb-2 text-gray-900 line-clamp-2">{car.nome}</h3>
-
-                    <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                      <div className="flex items-center space-x-3">
-                        <div className="flex items-center text-sm text-gray-700">
-                          <DollarSign className="h-4 w-4 sm:h-5 sm:w-5 mr-1" />
-                          <span className="truncate">{car.valor}</span>
+              <div className="flex space-x-2">
+                <button
+                  className={`px-3 py-1 rounded ${activeTab === "all" ? "bg-blue-600 text-white" : "bg-gray-100"}`}
+                  onClick={() => setActiveTab("all")}
+                >
+                  Todos{" "}
+                  <span className="ml-1 text-sm">({carListings.length})</span>
+                </button>
+                <button
+                  className={`px-3 py-1 rounded ${activeTab === "liked" ? "bg-green-600 text-white" : "bg-gray-100"}`}
+                  onClick={() => setActiveTab("liked")}
+                >
+                  Curtidos{" "}
+                  <span className="ml-1 text-sm">
+                    (
+                    {
+                      Object.values(archivedRef.current).filter(
+                        (c) => (metaRef.current[c.id]?.likes || 0) > 0,
+                      ).length
+                    }
+                    )
+                  </span>
+                </button>
+                <button
+                  className={`px-3 py-1 rounded ${activeTab === "disliked" ? "bg-red-600 text-white" : "bg-gray-100"}`}
+                  onClick={() => setActiveTab("disliked")}
+                >
+                  Descartados{" "}
+                  <span className="ml-1 text-sm">
+                    (
+                    {
+                      Object.values(archivedRef.current).filter(
+                        (c) => (metaRef.current[c.id]?.dislikes || 0) > 0,
+                      ).length
+                    }
+                    )
+                  </span>
+                </button>
+              </div>
+              <div className="flex items-center space-x-2">
+                <Button
+                  variant={sortBy === "price" ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => setSortBy("price")}
+                >
+                  Preço
+                </Button>
+                <Button
+                  variant={sortBy === "year" ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => setSortBy("year")}
+                >
+                  Ano
+                </Button>
+                <Button
+                  variant={sortBy === "km" ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => setSortBy("km")}
+                >
+                  KM
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() =>
+                    setSortDirection((d) => (d === "asc" ? "desc" : "asc"))
+                  }
+                >
+                  {sortDirection === "asc" ? "Asc" : "Desc"}
+                </Button>
+              </div>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {displayedListings.map((car) => {
+                const isBestCar = bestCarId === car.id;
+                const carScore = scoredCars.find((sc) => sc.id === car.id);
+                return (
+                  <Card
+                    key={car.id}
+                    className={`overflow-hidden hover:shadow-lg transition-shadow cursor-pointer ${isBestCar ? "border-2 border-green-500 shadow-lg" : ""}`}
+                    onClick={() => window.open(car.link || "#", "_blank")}
+                  >
+                    <div className="relative">
+                      <img
+                        src={car.imagem}
+                        alt={car.nome}
+                        className="w-full h-40 sm:h-48 object-cover"
+                      />
+                      <Badge
+                        className={`absolute top-2 sm:top-3 right-2 sm:right-3 text-xs sm:text-sm ${getPortalColor(car.portal)}`}
+                      >
+                        {car.portal}
+                      </Badge>
+                      {isBestCar && (
+                        <div className="absolute top-2 left-2 sm:top-3 sm:left-3 bg-green-500 text-white px-2 py-1 rounded text-xs sm:text-sm font-semibold">
+                          🏆 Melhor Match
                         </div>
-                        <div className="flex items-center text-sm text-gray-700">
-                          <Gauge className="h-3 w-3 sm:h-4 sm:w-4 mr-2" />
-                          <span className="truncate">{car.km}</span>
-                        </div>
-                        <div className="flex items-center text-sm text-gray-700">
-                          <MapPin className="h-3 w-3 sm:h-4 sm:w-4 mr-2" />
-                          <span className="whitespace-normal break-words">{car.localizacao}</span>
-                        </div>
-                      </div>
-                      <div className="flex items-center space-x-2">
-                        <button className="px-2 py-1 rounded bg-green-50 text-green-700 text-sm" onClick={(e) => { e.stopPropagation(); toggleLike(car.id); }}>👍 {car.likes || 0}</button>
-                        <button className="px-2 py-1 rounded bg-red-50 text-red-700 text-sm" onClick={(e) => { e.stopPropagation(); toggleDislike(car.id); }}>👎 {car.dislikes || 0}</button>
-                      </div>
+                      )}
                     </div>
+                    <CardContent className="p-3 sm:p-4">
+                      <h3 className="font-semibold text-base sm:text-lg mb-2 text-gray-900 line-clamp-2">
+                        {car.nome}
+                      </h3>
 
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center space-x-2 flex-wrap">
-                        {(car.tags || []).map((t) => (
-                          <Badge key={t} className="text-sm">{t} <span className="ml-1 cursor-pointer" onClick={() => removeTagFromCar(car.id, t)}>✕</span></Badge>
-                        ))}
+                      <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <div className="flex items-center space-x-3 flex-wrap">
+                          <div className="flex items-center text-sm text-gray-700">
+                            <DollarSign className="h-4 w-4 sm:h-5 sm:w-5 mr-1" />
+                            <span className="truncate">{car.valor}</span>
+                          </div>
+                          <div className="flex items-center text-sm text-gray-700">
+                            <Gauge className="h-3 w-3 sm:h-4 sm:w-4 mr-2" />
+                            <span className="truncate">{car.km}</span>
+                          </div>
+                          <div className="flex items-center text-sm text-gray-700">
+                            <MapPin className="h-3 w-3 sm:h-4 sm:w-4 mr-2" />
+                            <span className="whitespace-normal break-words">
+                              {car.localizacao}
+                            </span>
+                          </div>
+                          {car.motor && (
+                            <div className="flex items-center text-sm text-gray-700 bg-blue-50 px-2 py-1 rounded">
+                              <span className="font-semibold">
+                                ⚙️ Motor {car.motor}
+                              </span>
+                            </div>
+                          )}
+                          {car.portas && (
+                            <div className="flex items-center text-sm text-gray-700 bg-purple-50 px-2 py-1 rounded">
+                              <span className="font-semibold">
+                                🚪 Portas {car.portas}
+                              </span>
+                            </div>
+                          )}
+                          {filters.captureFullDetails && (
+                            <>
+                              {car.combustivel && (
+                                <div className="flex items-center text-sm text-gray-700 bg-yellow-50 px-2 py-1 rounded">
+                                  <span className="font-semibold">
+                                    ⛽ {car.combustivel}
+                                  </span>
+                                </div>
+                              )}
+                              {car.potenciaMotor && (
+                                <div className="flex items-center text-sm text-gray-700 bg-orange-50 px-2 py-1 rounded">
+                                  <span className="font-semibold">
+                                    💪 {car.potenciaMotor}
+                                  </span>
+                                </div>
+                              )}
+                              {car.transmissao && (
+                                <div className="flex items-center text-sm text-gray-700 bg-red-50 px-2 py-1 rounded">
+                                  <span className="font-semibold">
+                                    ⚡ {car.transmissao}
+                                  </span>
+                                </div>
+                              )}
+                              {car.sistemaEletrico && (
+                                <div className="flex items-center text-sm text-gray-700 bg-indigo-50 px-2 py-1 rounded">
+                                  <span className="font-semibold">
+                                    🔌 {car.sistemaEletrico}
+                                  </span>
+                                </div>
+                              )}
+                            </>
+                          )}
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <button
+                            className="px-2 py-1 rounded bg-green-50 text-green-700 text-sm"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              toggleLike(car.id);
+                            }}
+                          >
+                            👍 {car.likes || 0}
+                          </button>
+                          <button
+                            className="px-2 py-1 rounded bg-red-50 text-red-700 text-sm"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              toggleDislike(car.id);
+                            }}
+                          >
+                            👎 {car.dislikes || 0}
+                          </button>
+                        </div>
                       </div>
 
-                      <div className="flex items-center space-x-2">
-                        <select className="border rounded p-1 text-sm" onClick={(e) => e.stopPropagation()} onChange={(e) => { const v = e.target.value; if (!v) return; if (v === '__add__') { const name = prompt('Nova tag:'); const val = (name || '').trim(); if (val) { if (!userTags.includes(val)) setUserTags((p) => [...p, val]); addTagToCar(car.id, val); } (e.target as HTMLSelectElement).selectedIndex = 0; return; } addTagToCar(car.id, v); (e.target as HTMLSelectElement).selectedIndex = 0; }}>
-                          <option value="">Adicionar tag</option>
-                          {userTags.map((t) => <option key={t} value={t}>{t}</option>)}
-                          <option value="__add__">+ Nova tag…</option>
-                        </select>
-                        <label className="flex items-center space-x-2 text-sm" onClick={(e) => e.stopPropagation()}>
-                          <input type="checkbox" checked={Boolean(compareSet[car.id])} onChange={() => toggleCompare(car.id)} />
-                          <span>Comparar</span>
-                        </label>
+                      {isBestCar && carScore && (
+                        <div className="mb-3 p-2 bg-green-50 rounded text-sm">
+                          <div className="font-semibold text-green-800 mb-1">
+                            Pontuação: {carScore.score}/100
+                          </div>
+                          <div className="grid grid-cols-2 gap-1 text-xs text-green-700">
+                            <div>🛣️ KM: {carScore.scoreBreakdown.kmScore}</div>
+                            <div>
+                              ⚙️ Motor: {carScore.scoreBreakdown.motorScore}
+                            </div>
+                            <div>
+                              🚪 Portas: {carScore.scoreBreakdown.portasScore}
+                            </div>
+                            <div>
+                              📅 Ano: {carScore.scoreBreakdown.anoScore}
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center space-x-2 flex-wrap">
+                          {(car.tags || []).map((t) => (
+                            <Badge key={t} className="text-sm">
+                              {t}{" "}
+                              <span
+                                className="ml-1 cursor-pointer"
+                                onClick={() => removeTagFromCar(car.id, t)}
+                              >
+                                ✕
+                              </span>
+                            </Badge>
+                          ))}
+                        </div>
+
+                        <div className="flex items-center space-x-2">
+                          <select
+                            className="border rounded p-1 text-sm"
+                            onClick={(e) => e.stopPropagation()}
+                            onChange={(e) => {
+                              const v = e.target.value;
+                              if (!v) return;
+                              if (v === "__add__") {
+                                const name = prompt("Nova tag:");
+                                const val = (name || "").trim();
+                                if (val) {
+                                  if (!userTags.includes(val))
+                                    setUserTags((p) => [...p, val]);
+                                  addTagToCar(car.id, val);
+                                }
+                                (e.target as HTMLSelectElement).selectedIndex =
+                                  0;
+                                return;
+                              }
+                              addTagToCar(car.id, v);
+                              (e.target as HTMLSelectElement).selectedIndex = 0;
+                            }}
+                          >
+                            <option value="">Adicionar tag</option>
+                            {userTags.map((t) => (
+                              <option key={t} value={t}>
+                                {t}
+                              </option>
+                            ))}
+                            <option value="__add__">+ Nova tag…</option>
+                          </select>
+                          <label
+                            className="flex items-center space-x-2 text-sm"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={Boolean(compareSet[car.id])}
+                              onChange={() => toggleCompare(car.id)}
+                            />
+                            <span>Comparar</span>
+                          </label>
+                        </div>
                       </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
+                    </CardContent>
+                  </Card>
+                );
+              })}
             </div>
 
             {/* Compare button and sheet (controlled) */}
             <div>
-              <Button className="fixed bottom-4 right-4 z-50" onClick={openCompare} disabled={Object.keys(compareSet).length < 2}>
+              <Button
+                className="fixed bottom-4 right-4 z-50"
+                onClick={openCompare}
+                disabled={Object.keys(compareSet).length < 2}
+              >
                 Comparar ({Object.keys(compareSet).length})
               </Button>
 
@@ -1832,46 +2848,81 @@ export default function Index() {
                 <SheetContent side="bottom" className="w-full h-3/4">
                   <SheetHeader>
                     <SheetTitle>Comparar Carros</SheetTitle>
-                    <SheetDescription>Comparação lado a lado dos anúncios selecionados.</SheetDescription>
+                    <SheetDescription>
+                      Comparação lado a lado dos anúncios selecionados.
+                    </SheetDescription>
                   </SheetHeader>
                   <div className="p-4 overflow-auto h-full">
                     <div className="flex gap-4 overflow-x-auto items-start">
-                      {Array.from(new Map([
-                        ...carListings.map(c => [c.id, c] as const),
-                        ...Object.values(archivedRef.current || {}).map(c => [c.id, c] as const),
-                      ]).values())
-                        .filter(c => compareSet[c.id])
-                        .map(c => (
-                        <div key={c.id} className="min-w-[260px] max-w-sm">
-                          <Card className="cursor-pointer" onClick={() => window.open(c.link || '#', '_blank')}>
-                            <img src={c.imagem} alt={c.nome} className="w-full h-36 object-cover" />
-                            <CardContent>
-                              <h4 className="font-semibold">{c.nome}</h4>
-                              <p>Valor: {c.valor}</p>
-                              <p>KMs: {c.km}</p>
-                              <p>Local: {c.localizacao}</p>
-                              <p>Ano: {c.ano}</p>
-                              <div className="flex gap-2 mt-2">{(c.tags||[]).map(t => <Badge key={t}>{t}</Badge>)}</div>
-                              <div className="mt-3 flex items-center gap-2">
-                                <Button variant="ghost" size="sm" onClick={(e) => { e.stopPropagation(); toggleCompare(c.id); }}>
-                                  Remover
-                                </Button>
-                              </div>
-                            </CardContent>
-                          </Card>
-                        </div>
-                      ))}
+                      {Array.from(
+                        new Map([
+                          ...carListings.map((c) => [c.id, c] as const),
+                          ...Object.values(archivedRef.current || {}).map(
+                            (c) => [c.id, c] as const,
+                          ),
+                        ]).values(),
+                      )
+                        .filter((c) => compareSet[c.id])
+                        .map((c) => (
+                          <div key={c.id} className="min-w-[260px] max-w-sm">
+                            <Card
+                              className="cursor-pointer"
+                              onClick={() =>
+                                window.open(c.link || "#", "_blank")
+                              }
+                            >
+                              <img
+                                src={c.imagem}
+                                alt={c.nome}
+                                className="w-full h-36 object-cover"
+                              />
+                              <CardContent>
+                                <h4 className="font-semibold">{c.nome}</h4>
+                                <p>Valor: {c.valor}</p>
+                                <p>KMs: {c.km}</p>
+                                <p>Local: {c.localizacao}</p>
+                                <p>Ano: {c.ano}</p>
+                                <div className="flex gap-2 mt-2">
+                                  {(c.tags || []).map((t) => (
+                                    <Badge key={t}>{t}</Badge>
+                                  ))}
+                                </div>
+                                <div className="mt-3 flex items-center gap-2">
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      toggleCompare(c.id);
+                                    }}
+                                  >
+                                    Remover
+                                  </Button>
+                                </div>
+                              </CardContent>
+                            </Card>
+                          </div>
+                        ))}
                     </div>
 
                     <div className="mt-4 flex items-center justify-end space-x-2">
-                      <Button variant="ghost" onClick={() => { setCompareSet({}); setShowCompareSheet(false); }}>Limpar</Button>
-                      <Button onClick={() => setShowCompareSheet(false)}>Fechar</Button>
+                      <Button
+                        variant="ghost"
+                        onClick={() => {
+                          setCompareSet({});
+                          setShowCompareSheet(false);
+                        }}
+                      >
+                        Limpar
+                      </Button>
+                      <Button onClick={() => setShowCompareSheet(false)}>
+                        Fechar
+                      </Button>
                     </div>
                   </div>
                 </SheetContent>
               </Sheet>
             </div>
-
           </div>
 
           {/* Right column removed per request (Logs de Streaming removed) */}

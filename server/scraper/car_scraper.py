@@ -173,6 +173,7 @@ def scraping_olx(filtros):
                     try:
                         # Procura por fieldset com legend contendo "Portas"
                         fieldsets = driver.find_elements(By.CSS_SELECTOR, 'fieldset')
+                        portas_found = False
                         for fieldset in fieldsets:
                             try:
                                 legend = fieldset.find_element(By.TAG_NAME, 'legend')
@@ -185,14 +186,18 @@ def scraping_olx(filtros):
                                             if portas_valor.lower() in label_text:
                                                 if not checkbox.is_selected():
                                                     driver.execute_script("arguments[0].click();", checkbox)
-                                                    time.sleep(0.5)
+                                                    time.sleep(0.8)
                                                 logar(f"[OLX] Filtro Portas aplicado: {portas_valor}")
+                                                portas_found = True
                                                 break
                                         except Exception:
                                             continue
-                                    break
+                                    if portas_found:
+                                        break
                             except Exception:
                                 continue
+                        if not portas_found:
+                            logar(f"[OLX] Aviso: Filtro de portas nao encontrado na pagina")
                     except Exception as e:
                         logar(f"[OLX] Aviso: Nao foi possivel aplicar filtro de portas: {e}")
 
@@ -377,16 +382,30 @@ def scraping_olx(filtros):
                             valor = ''
                     km = ''
                     motor = ''
+                    portas = ''
+                    combustivel = ''
+                    potencia_motor = ''
+                    cambio = ''
+                    sistema_eletrico = ''
                     try:
                         detalhes = anuncio.find_elements(By.CSS_SELECTOR, '.olx-adcard__detail')
                         if detalhes:
                             km = detalhes[0].get_attribute('aria-label') or ''
-                            # Try to extract motor from other detail elements
+                            # Try to extract all detail elements
                             for detalhe in detalhes:
                                 aria_label = detalhe.get_attribute('aria-label') or ''
-                                if 'motor' in aria_label.lower():
-                                    motor = aria_label.replace('Motor ', '').strip()
-                                    break
+                                if 'motor' in aria_label.lower() and 'combustivel' not in aria_label.lower():
+                                    motor = aria_label.replace('Motor ', '').replace('motor ', '').strip()
+                                elif 'porta' in aria_label.lower() or 'door' in aria_label.lower():
+                                    portas = aria_label.replace('Porta ', '').replace('porta ', '').replace('Portas ', '').replace('portas ', '').strip()
+                                elif 'combustivel' in aria_label.lower() or 'combustível' in aria_label.lower():
+                                    combustivel = aria_label.replace('Combustível ', '').replace('combustível ', '').replace('Combustivel ', '').replace('combustivel ', '').strip()
+                                elif 'potencia' in aria_label.lower() or 'potência' in aria_label.lower():
+                                    potencia_motor = aria_label.replace('Potência ', '').replace('potência ', '').replace('Potencia ', '').replace('potencia ', '').strip()
+                                elif 'cambio' in aria_label.lower() or 'câmbio' in aria_label.lower() or 'transmissao' in aria_label.lower() or 'transmissão' in aria_label.lower():
+                                    cambio = aria_label.replace('Câmbio ', '').replace('câmbio ', '').replace('Cambio ', '').replace('cambio ', '').replace('Transmissão ', '').replace('transmissão ', '').replace('Transmissao ', '').replace('transmissao ', '').strip()
+                                elif 'eletrico' in aria_label.lower() or 'elétrico' in aria_label.lower():
+                                    sistema_eletrico = aria_label.replace('Elétrico ', '').replace('elétrico ', '').replace('Eletrico ', '').replace('eletrico ', '').strip()
                     except:
                         km = ''
                     local = ''
@@ -419,16 +438,23 @@ def scraping_olx(filtros):
                     except Exception:
                         pass
 
-                    add_dado({
+                    dado = {
                         "Nome do Carro": nome,
                         "Valor": valor,
                         "KM": km,
                         "Motor": motor,
+                        "Portas": portas,
                         "Localização": local,
                         "Imagem": imagem,
                         "Link": link,
                         "Portal": "OLX"
-                    })
+                    }
+                    if filtros.get('captureFullDetails'):
+                        dado["Combustível"] = combustivel
+                        dado["Potência do Motor"] = potencia_motor
+                        dado["Câmbio"] = cambio
+                        dado["Sistema Elétrico"] = sistema_eletrico
+                    add_dado(dado)
 
                     logar(f"[OK] OLX - {nome}")
                 except Exception:
