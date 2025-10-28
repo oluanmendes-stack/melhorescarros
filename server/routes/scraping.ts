@@ -38,34 +38,30 @@ export interface ScrapingFilters {
 
 export interface CarData {
   "Nome do Carro": string;
-  "Valor": string;
-  "KM": string;
-  "Localização": string;
-  "Imagem": string;
-  "Link": string;
-  "Portal": string;
+  Valor: string;
+  KM: string;
+  Localização: string;
+  Imagem: string;
+  Link: string;
+  Portal: string;
 }
 
 function buildPythonCandidates() {
-  if (process.platform === 'win32') {
+  if (process.platform === "win32") {
     return [
-      ['py', '-3.13'],
-      ['py', '-3.12'],
-      ['python3.13'],
-      ['python3.12'],
-      ['python3'],
-      ['python'],
+      ["py", "-3.13"],
+      ["py", "-3.12"],
+      ["python3.13"],
+      ["python3.12"],
+      ["python3"],
+      ["python"],
     ];
   }
-  return [
-    ['python3.13'],
-    ['python3.12'],
-    ['python3'],
-    ['python'],
-  ];
+  return [["python3.13"], ["python3.12"], ["python3"], ["python"]];
 }
 
-const DEFAULT_IMAGE_URL = "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?w=400&h=300&fit=crop";
+const DEFAULT_IMAGE_URL =
+  "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?w=400&h=300&fit=crop";
 
 interface PythonExecutionResult {
   stdout: string;
@@ -73,9 +69,15 @@ interface PythonExecutionResult {
   exitCode: number;
 }
 
-function runPythonCommand(command: string, args: string[]): Promise<PythonExecutionResult> {
+function runPythonCommand(
+  command: string,
+  args: string[],
+): Promise<PythonExecutionResult> {
   return new Promise((resolve, reject) => {
-    const child = spawn(command, args, { stdio: ["ignore", "pipe", "pipe"], env: { ...process.env } });
+    const child = spawn(command, args, {
+      stdio: ["ignore", "pipe", "pipe"],
+      env: { ...process.env },
+    });
     let stdout = "";
     let stderr = "";
 
@@ -108,7 +110,10 @@ function runPythonCommand(command: string, args: string[]): Promise<PythonExecut
   });
 }
 
-async function executePythonScript(scriptPath: string, filtersJson: string): Promise<PythonExecutionResult> {
+async function executePythonScript(
+  scriptPath: string,
+  filtersJson: string,
+): Promise<PythonExecutionResult> {
   const candidates = buildPythonCandidates();
   let lastError: unknown = null;
 
@@ -116,15 +121,22 @@ async function executePythonScript(scriptPath: string, filtersJson: string): Pro
     const [command, ...baseArgs] = candidate;
     const args = baseArgs.concat([scriptPath, filtersJson]);
     try {
-      console.log(`Tentando executar Python com comando: ${command} ${baseArgs.join(" ")}`);
+      console.log(
+        `Tentando executar Python com comando: ${command} ${baseArgs.join(" ")}`,
+      );
       return await runPythonCommand(command, args);
     } catch (error) {
       lastError = error;
-      console.warn(`Falha ao executar Python com comando ${command}:`, (error as Error)?.message || error);
+      console.warn(
+        `Falha ao executar Python com comando ${command}:`,
+        (error as Error)?.message || error,
+      );
     }
   }
 
-  const error = new Error("Nenhum interpretador Python disponível para executar o scraper.");
+  const error = new Error(
+    "Nenhum interpretador Python disponível para executar o scraper.",
+  );
   (error as any).cause = lastError;
   throw error;
 }
@@ -142,8 +154,10 @@ function loadFallbackCars(): CarData[] {
   }
 
   // Some bundlers may provide a browser build of xlsx without readFile
-  if (!(XLSX as any).readFile || typeof (XLSX as any).readFile !== 'function') {
-    console.warn("XLSX.readFile indisponível neste runtime; ignorando fallback Excel.");
+  if (!(XLSX as any).readFile || typeof (XLSX as any).readFile !== "function") {
+    console.warn(
+      "XLSX.readFile indisponível neste runtime; ignorando fallback Excel.",
+    );
     cachedFallbackCars = [];
     return cachedFallbackCars;
   }
@@ -152,27 +166,53 @@ function loadFallbackCars(): CarData[] {
     const workbook = (XLSX as any).readFile(filePath);
     const sheetName = workbook.SheetNames[0];
     const worksheet = workbook.Sheets[sheetName];
-    const rows = XLSX.utils.sheet_to_json<Record<string, any>>(worksheet, { defval: "" });
+    const rows = XLSX.utils.sheet_to_json<Record<string, any>>(worksheet, {
+      defval: "",
+    });
 
     cachedFallbackCars = rows.map((row, index) => {
       const rawCar: CarData = {
-        "Nome do Carro": String(row["Nome do Carro"] ?? row["Nome"] ?? row["Carro"] ?? `Carro ${index + 1}`),
-        "Valor": String(row["Valor"] ?? row["Preço"] ?? row["Preco"] ?? row["price"] ?? "N/A"),
-        "KM": String(row["KM"] ?? row["Quilometragem"] ?? row["km"] ?? row["mileage"] ?? "N/A"),
-        "Localização": String(row["Localização"] ?? row["Local"] ?? row["Cidade"] ?? row["location"] ?? "N/A"),
-        "Imagem": String(row["Imagem"] ?? row["Image"] ?? row["Foto"] ?? ""),
-        "Link": String(row["Link"] ?? row["URL"] ?? "#"),
-        "Portal": String(row["Portal"] ?? row["Fonte"] ?? row["Source"] ?? "Importado"),
+        "Nome do Carro": String(
+          row["Nome do Carro"] ??
+            row["Nome"] ??
+            row["Carro"] ??
+            `Carro ${index + 1}`,
+        ),
+        Valor: String(
+          row["Valor"] ?? row["Preço"] ?? row["Preco"] ?? row["price"] ?? "N/A",
+        ),
+        KM: String(
+          row["KM"] ??
+            row["Quilometragem"] ??
+            row["km"] ??
+            row["mileage"] ??
+            "N/A",
+        ),
+        Localização: String(
+          row["Localização"] ??
+            row["Local"] ??
+            row["Cidade"] ??
+            row["location"] ??
+            "N/A",
+        ),
+        Imagem: String(row["Imagem"] ?? row["Image"] ?? row["Foto"] ?? ""),
+        Link: String(row["Link"] ?? row["URL"] ?? "#"),
+        Portal: String(
+          row["Portal"] ?? row["Fonte"] ?? row["Source"] ?? "Importado",
+        ),
       };
 
       return {
         ...rawCar,
-        "Imagem": rawCar["Imagem"] || DEFAULT_IMAGE_URL,
-        "Link": rawCar["Link"] || "#",
+        Imagem: rawCar["Imagem"] || DEFAULT_IMAGE_URL,
+        Link: rawCar["Link"] || "#",
       };
     });
   } catch (error) {
-    console.error("Falha ao carregar dados de fallback a partir do Excel:", error);
+    console.error(
+      "Falha ao carregar dados de fallback a partir do Excel:",
+      error,
+    );
     cachedFallbackCars = [];
   }
 
@@ -202,9 +242,19 @@ function extractYearFromText(text: string): number | null {
   return match ? parseInt(match[0], 10) : null;
 }
 
-function matchesFallbackFilters(car: CarData, filters: ScrapingFilters): boolean {
-  const portals = Array.isArray(filters.portals) ? filters.portals.filter(Boolean) : [];
-  if (portals.length > 0 && !portals.some((portal) => car["Portal"].toLowerCase() === portal.toLowerCase())) {
+function matchesFallbackFilters(
+  car: CarData,
+  filters: ScrapingFilters,
+): boolean {
+  const portals = Array.isArray(filters.portals)
+    ? filters.portals.filter(Boolean)
+    : [];
+  if (
+    portals.length > 0 &&
+    !portals.some(
+      (portal) => car["Portal"].toLowerCase() === portal.toLowerCase(),
+    )
+  ) {
     return false;
   }
 
@@ -243,12 +293,18 @@ function matchesFallbackFilters(car: CarData, filters: ScrapingFilters): boolean
   }
 
   const marcaFiltro = (filters.marca || "").trim().toLowerCase();
-  if (marcaFiltro && !car["Nome do Carro"].toLowerCase().includes(marcaFiltro)) {
+  if (
+    marcaFiltro &&
+    !car["Nome do Carro"].toLowerCase().includes(marcaFiltro)
+  ) {
     return false;
   }
 
   const modeloFiltro = (filters.modelo || "").trim().toLowerCase();
-  if (modeloFiltro && !car["Nome do Carro"].toLowerCase().includes(modeloFiltro)) {
+  if (
+    modeloFiltro &&
+    !car["Nome do Carro"].toLowerCase().includes(modeloFiltro)
+  ) {
     return false;
   }
 
@@ -383,8 +439,18 @@ export const handleScraping: RequestHandler = async (req, res) => {
       ano_max: parseInt((filters.anoMax as any) || "2025"),
       preco_min: parseInt((filters.precoMin as any) || "0"),
       preco_max: parseInt((filters.precoMax as any) || "20000"),
-      km_min: (filters.kmMin !== undefined && filters.kmMin !== null && String(filters.kmMin).trim() !== '') ? parseInt(String(filters.kmMin)) : undefined,
-      km_max: (filters.kmMax !== undefined && filters.kmMax !== null && String(filters.kmMax).trim() !== '') ? parseInt(String(filters.kmMax)) : undefined,
+      km_min:
+        filters.kmMin !== undefined &&
+        filters.kmMin !== null &&
+        String(filters.kmMin).trim() !== ""
+          ? parseInt(String(filters.kmMin))
+          : undefined,
+      km_max:
+        filters.kmMax !== undefined &&
+        filters.kmMax !== null &&
+        String(filters.kmMax).trim() !== ""
+          ? parseInt(String(filters.kmMax))
+          : undefined,
       marca: filters.marca || "",
       modelo: filters.modelo || "",
       carroceria: filters.carroceria || "",
@@ -404,34 +470,62 @@ export const handleScraping: RequestHandler = async (req, res) => {
       situacao: filters.situacao || "",
       captureFullDetails: filters.captureFullDetails || false,
       portals: Array.isArray(filters.portals) ? filters.portals : [],
-      zenrows_api_key: (filters as any).zenrowsApiKey || process.env.ZENROWS_API_KEY || undefined,
+      zenrows_api_key:
+        (filters as any).zenrowsApiKey ||
+        process.env.ZENROWS_API_KEY ||
+        undefined,
     };
 
     console.log("🚀 Iniciando scraping com filtros:", pythonFilters);
-    console.log("ZENROWS_API_KEY set?", Boolean(process.env.ZENROWS_API_KEY || (filters as any).zenrowsApiKey || (filters as any).zenrows_api_key));
+    console.log(
+      "ZENROWS_API_KEY set?",
+      Boolean(
+        process.env.ZENROWS_API_KEY ||
+          (filters as any).zenrowsApiKey ||
+          (filters as any).zenrows_api_key,
+      ),
+    );
 
     // Resolve python script robustly from this file location and CWD
     let scriptPathCandidates: string[] = [];
     try {
-      const { fileURLToPath } = await import('url');
-      const { dirname } = await import('path');
+      const { fileURLToPath } = await import("url");
+      const { dirname } = await import("path");
       const here = dirname(fileURLToPath(import.meta.url));
-      scriptPathCandidates.push(path.resolve(here, "../scraper/car_scraper.py"));
-      scriptPathCandidates.push(path.resolve(here, "../../scraper/car_scraper.py"));
+      scriptPathCandidates.push(
+        path.resolve(here, "../scraper/car_scraper.py"),
+      );
+      scriptPathCandidates.push(
+        path.resolve(here, "../../scraper/car_scraper.py"),
+      );
     } catch {}
-    scriptPathCandidates.push(path.join(process.cwd(), "scraper", "car_scraper.py"));
+    scriptPathCandidates.push(
+      path.join(process.cwd(), "scraper", "car_scraper.py"),
+    );
 
-    let scriptPath = scriptPathCandidates.find(p => fs.existsSync(p)) || path.join(process.cwd(), "scraper", "car_scraper.py");
+    let scriptPath =
+      scriptPathCandidates.find((p) => fs.existsSync(p)) ||
+      path.join(process.cwd(), "scraper", "car_scraper.py");
     const filtersJson = JSON.stringify(pythonFilters);
 
-    const wantsStream = req.query.stream === '1' || (req.headers.accept && (req.headers.accept as string).includes('text/event-stream'));
-    const wantsWorker = req.query.worker === '1';
+    const wantsStream =
+      req.query.stream === "1" ||
+      (req.headers.accept &&
+        (req.headers.accept as string).includes("text/event-stream"));
+    const wantsWorker = req.query.worker === "1";
 
     if (wantsWorker) {
       // Cloudflare Worker publish mode: spawn python in background and POST events to worker
       const publishBase = process.env.CF_WORKER_PUBLISH_URL;
       if (!publishBase) {
-        res.status(400).json({ success: false, error: 'CF_WORKER_PUBLISH_URL env var not set', message: 'Set CF_WORKER_PUBLISH_URL pointing to your Cloudflare Worker publish endpoint (e.g. https://xyz.workers.dev)'});
+        res
+          .status(400)
+          .json({
+            success: false,
+            error: "CF_WORKER_PUBLISH_URL env var not set",
+            message:
+              "Set CF_WORKER_PUBLISH_URL pointing to your Cloudflare Worker publish endpoint (e.g. https://xyz.workers.dev)",
+          });
         return;
       }
 
@@ -439,14 +533,22 @@ export const handleScraping: RequestHandler = async (req, res) => {
       let sessionId: string;
       try {
         // Node 14.17+ has randomUUID
-        const { randomUUID } = await import('crypto');
+        const { randomUUID } = await import("crypto");
         sessionId = randomUUID();
       } catch (e) {
-        sessionId = String(Date.now()) + '-' + Math.random().toString(36).slice(2, 8);
+        sessionId =
+          String(Date.now()) + "-" + Math.random().toString(36).slice(2, 8);
       }
 
       // Respond early with session id so client can connect via WebSocket to the Worker
-      res.status(202).json({ success: true, sessionId, publishUrl: `${publishBase}/publish/${sessionId}`, connectUrl: `${publishBase}/connect/${sessionId}` });
+      res
+        .status(202)
+        .json({
+          success: true,
+          sessionId,
+          publishUrl: `${publishBase}/publish/${sessionId}`,
+          connectUrl: `${publishBase}/connect/${sessionId}`,
+        });
 
       // spawn python in background and forward its stdout to the worker
       (async () => {
@@ -457,69 +559,102 @@ export const handleScraping: RequestHandler = async (req, res) => {
           try {
             const cmd = candidate[0];
             const args = candidate.slice(1).concat([scriptPath, filtersJson]);
-            console.log(`Tentando iniciar Python (worker mode): ${cmd} ${args.join(' ')}`);
-            child = spawn(cmd, args, { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env } });
+            console.log(
+              `Tentando iniciar Python (worker mode): ${cmd} ${args.join(" ")}`,
+            );
+            child = spawn(cmd, args, {
+              stdio: ["ignore", "pipe", "pipe"],
+              env: { ...process.env },
+            });
             break;
           } catch (err) {
-            console.warn('Falha ao spawn python candidate (worker mode)', candidate, err);
+            console.warn(
+              "Falha ao spawn python candidate (worker mode)",
+              candidate,
+              err,
+            );
             child = null;
             continue;
           }
         }
 
         if (!child) {
-          console.error('Nenhum interpretador Python disponível para spawn (worker mode).');
-          try { await fetch(`${publishBase}/publish/${sessionId}`, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ event: 'error', data: 'Nenhum interpretador Python disponível no servidor.' }) }); } catch (e) {}
+          console.error(
+            "Nenhum interpretador Python disponível para spawn (worker mode).",
+          );
+          try {
+            await fetch(`${publishBase}/publish/${sessionId}`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                event: "error",
+                data: "Nenhum interpretador Python disponível no servidor.",
+              }),
+            });
+          } catch (e) {}
           return;
         }
 
-        child.stdout.setEncoding('utf8');
-        child.stderr.setEncoding('utf8');
+        child.stdout.setEncoding("utf8");
+        child.stderr.setEncoding("utf8");
 
-        let stdoutBuffer = '';
+        let stdoutBuffer = "";
 
         const doPublish = async (event: string, payload: any) => {
           try {
             const body = JSON.stringify({ event, data: payload });
-            await fetch(`${publishBase}/publish/${sessionId}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body });
+            await fetch(`${publishBase}/publish/${sessionId}`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body,
+            });
           } catch (e) {
-            console.error('Erro enviando para Worker:', e);
+            console.error("Erro enviando para Worker:", e);
           }
         };
 
-        child.stdout.on('data', (chunk: string) => {
+        child.stdout.on("data", (chunk: string) => {
           stdoutBuffer += chunk;
           const lines = stdoutBuffer.split(/\r?\n/);
-          stdoutBuffer = lines.pop() || '';
+          stdoutBuffer = lines.pop() || "";
           for (const line of lines) {
             if (!line) continue;
-            if (line.startsWith('EVENT_JSON:')) {
-              const jsonPart = line.slice('EVENT_JSON:'.length);
-              try { const parsed = JSON.parse(jsonPart); doPublish('item', parsed); } catch { doPublish('item', jsonPart); }
-            } else if (line.startsWith('EVENT_EXCEL_SAVED:')) {
-              const fname = line.slice('EVENT_EXCEL_SAVED:'.length);
-              doPublish('excel_saved', fname);
-            } else if (line.startsWith('RESULTADO_JSON:')) {
-              const jsonPart = line.slice('RESULTADO_JSON:'.length);
-              try { const parsed = JSON.parse(jsonPart); doPublish('done', parsed); } catch { doPublish('done', jsonPart); }
+            if (line.startsWith("EVENT_JSON:")) {
+              const jsonPart = line.slice("EVENT_JSON:".length);
+              try {
+                const parsed = JSON.parse(jsonPart);
+                doPublish("item", parsed);
+              } catch {
+                doPublish("item", jsonPart);
+              }
+            } else if (line.startsWith("EVENT_EXCEL_SAVED:")) {
+              const fname = line.slice("EVENT_EXCEL_SAVED:".length);
+              doPublish("excel_saved", fname);
+            } else if (line.startsWith("RESULTADO_JSON:")) {
+              const jsonPart = line.slice("RESULTADO_JSON:".length);
+              try {
+                const parsed = JSON.parse(jsonPart);
+                doPublish("done", parsed);
+              } catch {
+                doPublish("done", jsonPart);
+              }
             } else {
-              doPublish('log', line);
+              doPublish("log", line);
             }
           }
         });
 
-        child.stderr.on('data', (data: string) => {
-          doPublish('error', data.toString());
+        child.stderr.on("data", (data: string) => {
+          doPublish("error", data.toString());
         });
 
-        child.on('close', (code: number) => {
-          doPublish('process_exit', { code });
+        child.on("close", (code: number) => {
+          doPublish("process_exit", { code });
         });
 
-        child.on('error', (err: Error) => {
-          doPublish('error', String(err.message || err));
+        child.on("error", (err: Error) => {
+          doPublish("error", String(err.message || err));
         });
-
       })();
 
       return;
@@ -527,12 +662,12 @@ export const handleScraping: RequestHandler = async (req, res) => {
 
     if (wantsStream) {
       // Server-Sent Events (SSE) streaming mode
-      res.setHeader('Content-Type', 'text/event-stream');
-      res.setHeader('Cache-Control', 'no-cache');
-      res.setHeader('Connection', 'keep-alive');
+      res.setHeader("Content-Type", "text/event-stream");
+      res.setHeader("Cache-Control", "no-cache");
+      res.setHeader("Connection", "keep-alive");
       res.flushHeaders && res.flushHeaders();
 
-      console.log('🌊 Iniciando streaming SSE para o cliente');
+      console.log("🌊 Iniciando streaming SSE para o cliente");
 
       const candidates = buildPythonCandidates();
       let child: any = null;
@@ -542,19 +677,22 @@ export const handleScraping: RequestHandler = async (req, res) => {
         try {
           const cmd = candidate[0];
           const args = candidate.slice(1).concat([scriptPath, filtersJson]);
-          console.log(`Tentando iniciar Python: ${cmd} ${args.join(' ')}`);
-          child = spawn(cmd, args, { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env } });
+          console.log(`Tentando iniciar Python: ${cmd} ${args.join(" ")}`);
+          child = spawn(cmd, args, {
+            stdio: ["ignore", "pipe", "pipe"],
+            env: { ...process.env },
+          });
           started = true;
           break;
         } catch (err) {
-          console.warn('Falha ao spawn python candidate', candidate, err);
+          console.warn("Falha ao spawn python candidate", candidate, err);
           child = null;
           continue;
         }
       }
 
       if (!child) {
-        const errMsg = 'Nenhum interpretador Python disponível para spawn.';
+        const errMsg = "Nenhum interpretador Python disponível para spawn.";
         console.error(errMsg);
         res.write(`event: error\ndata: ${JSON.stringify(errMsg)}\n\n`);
         res.end();
@@ -562,69 +700,74 @@ export const handleScraping: RequestHandler = async (req, res) => {
       }
 
       // Handle client disconnect
-      req.on('close', () => {
-        console.log('Cliente desconectou, finalizando processo Python se existir.');
+      req.on("close", () => {
+        console.log(
+          "Cliente desconectou, finalizando processo Python se existir.",
+        );
         if (child && !child.killed) child.kill();
       });
 
-      child.stdout.setEncoding('utf8');
-      child.stderr.setEncoding('utf8');
+      child.stdout.setEncoding("utf8");
+      child.stderr.setEncoding("utf8");
 
-      let stdoutBuffer = '';
+      let stdoutBuffer = "";
 
       // Helper to send SSE
       const sendEvent = (event: string, data: any) => {
         try {
-          const payload = typeof data === 'string' ? data : JSON.stringify(data);
+          const payload =
+            typeof data === "string" ? data : JSON.stringify(data);
           res.write(`event: ${event}\ndata: ${payload}\n\n`);
         } catch (e) {
           // ignore
         }
       };
 
-      child.stdout.on('data', (chunk: string) => {
+      child.stdout.on("data", (chunk: string) => {
         stdoutBuffer += chunk;
         let lines = stdoutBuffer.split(/\r?\n/);
         // keep last partial line in buffer
-        stdoutBuffer = lines.pop() || '';
+        stdoutBuffer = lines.pop() || "";
 
         for (const line of lines) {
           if (!line) continue;
           // Parse known prefixes
-          if (line.startsWith('EVENT_JSON:')) {
-            const jsonPart = line.slice('EVENT_JSON:'.length);
-            sendEvent('item', jsonPart);
-          } else if (line.startsWith('EVENT_EXCEL_SAVED:')) {
-            const fname = line.slice('EVENT_EXCEL_SAVED:'.length);
-            sendEvent('excel_saved', fname);
-          } else if (line.startsWith('RESULTADO_JSON:')) {
-            const jsonPart = line.slice('RESULTADO_JSON:'.length);
-            sendEvent('done', jsonPart);
+          if (line.startsWith("EVENT_JSON:")) {
+            const jsonPart = line.slice("EVENT_JSON:".length);
+            sendEvent("item", jsonPart);
+          } else if (line.startsWith("EVENT_EXCEL_SAVED:")) {
+            const fname = line.slice("EVENT_EXCEL_SAVED:".length);
+            sendEvent("excel_saved", fname);
+          } else if (line.startsWith("RESULTADO_JSON:")) {
+            const jsonPart = line.slice("RESULTADO_JSON:".length);
+            sendEvent("done", jsonPart);
             // Close connection gracefully
             res.end();
           } else {
             // Generic log lines
-            sendEvent('log', line);
+            sendEvent("log", line);
           }
         }
       });
 
-      child.stderr.on('data', (data: string) => {
-        sendEvent('error', data.toString());
+      child.stderr.on("data", (data: string) => {
+        sendEvent("error", data.toString());
       });
 
-      child.on('close', (code: number) => {
-        console.log('Processo Python finalizou com código', code);
+      child.on("close", (code: number) => {
+        console.log("Processo Python finalizou com código", code);
         // Ensure client receives done if not already
         try {
-          res.write(`event: process_exit\ndata: ${JSON.stringify({ code })}\n\n`);
+          res.write(
+            `event: process_exit\ndata: ${JSON.stringify({ code })}\n\n`,
+          );
         } catch (e) {}
         res.end();
       });
 
-      child.on('error', (err: Error) => {
-        console.error('Erro ao iniciar processo Python:', err);
-        sendEvent('error', String(err.message || err));
+      child.on("error", (err: Error) => {
+        console.error("Erro ao iniciar processo Python:", err);
+        sendEvent("error", String(err.message || err));
         res.end();
       });
 
@@ -643,19 +786,23 @@ export const handleScraping: RequestHandler = async (req, res) => {
 
       const resultMatch = stdout.match(/RESULTADO_JSON:(.+)/s);
       if (!resultMatch) {
-        throw new Error("Nenhum resultado JSON encontrado no output do scraper.");
+        throw new Error(
+          "Nenhum resultado JSON encontrado no output do scraper.",
+        );
       }
 
       const jsonResult = resultMatch[1].trim();
       const carData: CarData[] = JSON.parse(jsonResult);
 
-      console.log(`✅ Scraping concluído com ${carData.length} carros encontrados`);
+      console.log(
+        `✅ Scraping concluído com ${carData.length} carros encontrados`,
+      );
 
       res.json({
         success: true,
         data: carData,
         count: carData.length,
-        message: `Scraping concluído com ${carData.length} carros encontrados`
+        message: `Scraping concluído com ${carData.length} carros encontrados`,
       });
       return;
     } catch (pythonError) {
@@ -663,7 +810,9 @@ export const handleScraping: RequestHandler = async (req, res) => {
       try {
         const fallbackCars = getFallbackCars(filters);
         if (fallbackCars.length > 0) {
-          console.log(`ℹ️ Retornando ${fallbackCars.length} carros do conjunto offline.`);
+          console.log(
+            `ℹ️ Retornando ${fallbackCars.length} carros do conjunto offline.`,
+          );
           res.json({
             success: true,
             data: fallbackCars,
@@ -679,35 +828,38 @@ export const handleScraping: RequestHandler = async (req, res) => {
 
       throw pythonError;
     }
-
   } catch (error) {
     console.error("❌ Erro no scraping:", error);
 
     if (error instanceof Error) {
-      if (error.message.includes('timeout')) {
+      if (error.message.includes("timeout")) {
         res.status(408).json({
           success: false,
           error: "Timeout no scraping",
-          message: "O scraping demorou mais que o esperado. Tente novamente."
+          message: "O scraping demorou mais que o esperado. Tente novamente.",
         });
-      } else if (error.message.includes('Nenhum interpretador Python disponível') || error.message.includes('ENOENT')) {
+      } else if (
+        error.message.includes("Nenhum interpretador Python disponível") ||
+        error.message.includes("ENOENT")
+      ) {
         res.status(503).json({
           success: false,
           error: "PythonUnavailable",
-          message: "Scraping indisponível: ambiente sem interpretador Python configurado."
+          message:
+            "Scraping indisponível: ambiente sem interpretador Python configurado.",
         });
       } else {
         res.status(500).json({
           success: false,
           error: "Erro interno do servidor",
-          message: error.message
+          message: error.message,
         });
       }
     } else {
       res.status(500).json({
         success: false,
         error: "Erro desconhecido",
-        message: "Falha inesperada no servidor"
+        message: "Falha inesperada no servidor",
       });
     }
   }

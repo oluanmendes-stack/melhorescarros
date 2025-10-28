@@ -85,7 +85,9 @@ export const exportToCSV = (cars: CarData[]) => {
   ].join("\n");
 
   // Create and download CSV file
-  const blob = new Blob(["\uFEFF" + csvContent], { type: "text/csv;charset=utf-8;" });
+  const blob = new Blob(["\uFEFF" + csvContent], {
+    type: "text/csv;charset=utf-8;",
+  });
   const link = document.createElement("a");
   const url = URL.createObjectURL(blob);
   link.setAttribute("href", url);
@@ -145,7 +147,7 @@ export const exportToExcel = (cars: CarData[]) => {
       car.info || "",
       car.likes || 0,
       car.dislikes || 0,
-      (car.tags || []).join(';'),
+      (car.tags || []).join(";"),
     ]),
   ];
 
