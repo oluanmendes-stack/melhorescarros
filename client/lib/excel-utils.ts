@@ -113,6 +113,10 @@ export const exportToExcel = (cars: CarData[]) => {
     "Ano",
     "Motor",
     "Portas",
+    "Combustível",
+    "Potência do Motor",
+    "Câmbio",
+    "Sistema Elétrico",
     "Link",
     "Imagem",
     "Info",
@@ -132,6 +136,10 @@ export const exportToExcel = (cars: CarData[]) => {
       car.ano || "",
       car.motor || "",
       car.portas || "",
+      car.combustivel || "",
+      car.potenciaMotor || "",
+      car.transmissao || "",
+      car.sistemaEletrico || "",
       car.link,
       car.imagem,
       car.info || "",
@@ -154,6 +162,10 @@ export const exportToExcel = (cars: CarData[]) => {
     { width: 10 }, // Ano
     { width: 12 }, // Motor
     { width: 10 }, // Portas
+    { width: 15 }, // Combustível
+    { width: 18 }, // Potência do Motor
+    { width: 15 }, // Câmbio
+    { width: 18 }, // Sistema Elétrico
     { width: 40 }, // Link
     { width: 40 }, // Imagem
     { width: 30 }, // Info
