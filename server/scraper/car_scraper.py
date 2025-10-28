@@ -426,6 +426,7 @@ def scraping_olx(filtros):
                         "Valor": valor,
                         "KM": km,
                         "Motor": motor,
+                        "Portas": portas,
                         "Localização": local,
                         "Imagem": imagem,
                         "Link": link,
