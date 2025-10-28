@@ -438,7 +438,7 @@ def scraping_olx(filtros):
                     except Exception:
                         pass
 
-                    add_dado({
+                    dado = {
                         "Nome do Carro": nome,
                         "Valor": valor,
                         "KM": km,
@@ -448,7 +448,13 @@ def scraping_olx(filtros):
                         "Imagem": imagem,
                         "Link": link,
                         "Portal": "OLX"
-                    })
+                    }
+                    if filtros.get('captureFullDetails'):
+                        dado["Combustível"] = combustivel
+                        dado["Potência do Motor"] = potencia_motor
+                        dado["Câmbio"] = cambio
+                        dado["Sistema Elétrico"] = sistema_eletrico
+                    add_dado(dado)
 
                     logar(f"[OK] OLX - {nome}")
                 except Exception:
