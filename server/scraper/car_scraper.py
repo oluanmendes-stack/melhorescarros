@@ -383,17 +383,29 @@ def scraping_olx(filtros):
                     km = ''
                     motor = ''
                     portas = ''
+                    combustivel = ''
+                    potencia_motor = ''
+                    cambio = ''
+                    sistema_eletrico = ''
                     try:
                         detalhes = anuncio.find_elements(By.CSS_SELECTOR, '.olx-adcard__detail')
                         if detalhes:
                             km = detalhes[0].get_attribute('aria-label') or ''
-                            # Try to extract motor and portas from other detail elements
+                            # Try to extract all detail elements
                             for detalhe in detalhes:
                                 aria_label = detalhe.get_attribute('aria-label') or ''
-                                if 'motor' in aria_label.lower():
+                                if 'motor' in aria_label.lower() and 'combustivel' not in aria_label.lower():
                                     motor = aria_label.replace('Motor ', '').replace('motor ', '').strip()
                                 elif 'porta' in aria_label.lower() or 'door' in aria_label.lower():
                                     portas = aria_label.replace('Porta ', '').replace('porta ', '').replace('Portas ', '').replace('portas ', '').strip()
+                                elif 'combustivel' in aria_label.lower() or 'combustível' in aria_label.lower():
+                                    combustivel = aria_label.replace('Combustível ', '').replace('combustível ', '').replace('Combustivel ', '').replace('combustivel ', '').strip()
+                                elif 'potencia' in aria_label.lower() or 'potência' in aria_label.lower():
+                                    potencia_motor = aria_label.replace('Potência ', '').replace('potência ', '').replace('Potencia ', '').replace('potencia ', '').strip()
+                                elif 'cambio' in aria_label.lower() or 'câmbio' in aria_label.lower() or 'transmissao' in aria_label.lower() or 'transmissão' in aria_label.lower():
+                                    cambio = aria_label.replace('Câmbio ', '').replace('câmbio ', '').replace('Cambio ', '').replace('cambio ', '').replace('Transmissão ', '').replace('transmissão ', '').replace('Transmissao ', '').replace('transmissao ', '').strip()
+                                elif 'eletrico' in aria_label.lower() or 'elétrico' in aria_label.lower():
+                                    sistema_eletrico = aria_label.replace('Elétrico ', '').replace('elétrico ', '').replace('Eletrico ', '').replace('eletrico ', '').strip()
                     except:
                         km = ''
                     local = ''
