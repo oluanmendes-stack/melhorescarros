@@ -173,6 +173,7 @@ def scraping_olx(filtros):
                     try:
                         # Procura por fieldset com legend contendo "Portas"
                         fieldsets = driver.find_elements(By.CSS_SELECTOR, 'fieldset')
+                        portas_found = False
                         for fieldset in fieldsets:
                             try:
                                 legend = fieldset.find_element(By.TAG_NAME, 'legend')
@@ -185,14 +186,18 @@ def scraping_olx(filtros):
                                             if portas_valor.lower() in label_text:
                                                 if not checkbox.is_selected():
                                                     driver.execute_script("arguments[0].click();", checkbox)
-                                                    time.sleep(0.5)
+                                                    time.sleep(0.8)
                                                 logar(f"[OLX] Filtro Portas aplicado: {portas_valor}")
+                                                portas_found = True
                                                 break
                                         except Exception:
                                             continue
-                                    break
+                                    if portas_found:
+                                        break
                             except Exception:
                                 continue
+                        if not portas_found:
+                            logar(f"[OLX] Aviso: Filtro de portas nao encontrado na pagina")
                     except Exception as e:
                         logar(f"[OLX] Aviso: Nao foi possivel aplicar filtro de portas: {e}")
 
