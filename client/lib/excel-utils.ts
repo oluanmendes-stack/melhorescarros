@@ -100,6 +100,8 @@ export const exportToExcel = (cars: CarData[]) => {
     "Localização",
     "Portal",
     "Ano",
+    "Motor",
+    "Portas",
     "Link",
     "Imagem",
     "Info",
@@ -117,6 +119,8 @@ export const exportToExcel = (cars: CarData[]) => {
       car.localizacao,
       car.portal,
       car.ano || "",
+      car.motor || "",
+      car.portas || "",
       car.link,
       car.imagem,
       car.info || "",
@@ -137,6 +141,8 @@ export const exportToExcel = (cars: CarData[]) => {
     { width: 20 }, // Localização
     { width: 15 }, // Portal
     { width: 10 }, // Ano
+    { width: 12 }, // Motor
+    { width: 10 }, // Portas
     { width: 40 }, // Link
     { width: 40 }, // Imagem
     { width: 30 }, // Info
