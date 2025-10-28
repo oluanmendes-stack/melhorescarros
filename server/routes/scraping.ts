@@ -401,6 +401,7 @@ export const handleScraping: RequestHandler = async (req, res) => {
       versao: filters.versao || "",
       tipo_veiculo: filters.tipo_veiculo || "",
       situacao: filters.situacao || "",
+      captureFullDetails: filters.captureFullDetails || false,
       portals: Array.isArray(filters.portals) ? filters.portals : [],
       zenrows_api_key: (filters as any).zenrowsApiKey || process.env.ZENROWS_API_KEY || undefined,
     };
