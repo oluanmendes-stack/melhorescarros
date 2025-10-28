@@ -176,6 +176,7 @@ export default function Index() {
       versao: filters.versao,
       tipo_veiculo: filters.tipo_veiculo,
       situacao: filters.situacao,
+      captureFullDetails: filters.captureFullDetails,
       portals: selectedSites,
       zenrowsApiKey: zenrowsKey && zenrowsKey.trim() ? zenrowsKey.trim() : undefined,
     };
