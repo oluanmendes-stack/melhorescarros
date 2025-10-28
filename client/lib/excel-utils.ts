@@ -271,6 +271,14 @@ export const parseExcelFile = (file: File): Promise<CarData[]> => {
               values[headers.indexOf("ano")] ||
               values[headers.indexOf("year")] ||
               undefined,
+            motor:
+              values[headers.indexOf("motor")] ||
+              values[headers.indexOf("engine")] ||
+              undefined,
+            portas:
+              values[headers.indexOf("portas")] ||
+              values[headers.indexOf("doors")] ||
+              undefined,
             info:
               values[headers.indexOf("info")] ||
               values[headers.indexOf("informações")] ||
