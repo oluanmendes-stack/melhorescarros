@@ -26,6 +26,9 @@ export interface CarData {
   vistoriado?: boolean;
   blindado?: boolean;
   aceita_troca?: boolean;
+  // Full details fields
+  potenciaMotor?: string;
+  sistemaEletrico?: string;
   // Metadata fields
   likes?: number;
   dislikes?: number;
