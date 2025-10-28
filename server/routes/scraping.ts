@@ -32,6 +32,7 @@ export interface ScrapingFilters {
   versao?: string;
   tipo_veiculo?: string;
   situacao?: string;
+  captureFullDetails?: boolean;
   portals?: string[];
 }
 
