@@ -126,6 +126,7 @@ export default function Index() {
     versao: "",
     tipo_veiculo: "",
     situacao: "",
+    captureFullDetails: false,
   });
 
   const [selectedSites, setSelectedSites] = React.useState<string[]>([]);
